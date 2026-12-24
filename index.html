@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信長の選択</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;color:#252525;background:#fff;line-height:1.8}
+[hidden]{display:none!important}
+a{color:inherit}
+header,footer{background:#eee;padding:20px max(5%,calc((100% - 1120px)/2))}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px}
+nav{display:flex;gap:20px;flex-wrap:wrap}
+main section{padding:70px 24px;max-width:1168px;margin:auto}
+h1{font-size:clamp(36px,6vw,76px);margin:0}
+h2{text-align:center;margin:0 0 32px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;min-height:65vh}
+.placeholder{background:#eee;border:1px dashed #999;display:grid;place-items:center;min-height:140px;color:#666}
+.hero .placeholder{min-height:330px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{border:1px solid #bbb;padding:20px;background:#fff;text-align:left;font:inherit;color:inherit}
+.card h3{margin:12px 0 4px}
+.card .era{font-size:13px;color:#777}
+.button,button{cursor:pointer;font:inherit;padding:12px 24px;border:1px solid #333;background:#333;color:#fff;text-decoration:none;display:inline-block}
+button.card:hover{background:#f4f4f4}
+.band{background:#f5f5f5}
+.center{text-align:center}
+.bigq{max-width:760px;margin:0 auto 40px;padding:24px 28px;border:2px solid #333;background:#fff;text-align:center}
+.bigq strong{display:block;font-size:clamp(18px,2.6vw,26px);margin-top:6px}
+.status{display:block;font-size:13px;font-weight:bold;margin-top:8px}
+.ifcount{display:block;font-size:12px;color:#7a3b2e}
+.character-detail{display:inline-block;margin-top:8px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+dialog{max-width:680px;width:90%;padding:28px;border:1px solid #bbb}
+dialog::backdrop{background:#0007}
+dialog .close{float:right;background:#fff;color:#222;padding:6px 14px}
+footer p{margin-bottom:0}
+@media(max-width:700px){header{position:static;display:block}.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}main section{padding:40px 20px}}
+
+/* ===== game ===== */
+#game{min-height:100vh;background:#fafafa}
+#game button{border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;padding:9px 14px}
+#game button:hover{background:#e9e9e9}
+#game button:disabled{opacity:.45;cursor:default}
+#game .primary{background:#333;color:#fff;border-color:#333}
+#game .primary:hover{background:#555}
+.gamebar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #ddd;background:#fff;flex-wrap:wrap}
+.gamebar div{display:flex;gap:8px;flex-wrap:wrap}
+.gamegrid{display:grid;grid-template-columns:minmax(160px,18%) minmax(0,1fr) minmax(220px,25%);max-width:1500px;margin:auto;min-height:calc(100vh - 75px)}
+.gamegrid>aside,.gamecenter{padding:24px}
+.gamegrid>aside:first-child{border-right:1px solid #ddd}
+.gamegrid>aside:last-child{border-left:1px solid #ddd;display:flex;flex-direction:column;gap:18px}
+.gamegrid h3{margin:0 0 8px;font-size:15px}
+.timeline{border-left:2px solid #ccc;margin:12px 0 0 7px;padding-left:12px;display:grid;gap:12px}
+.timeline button{text-align:left;position:relative;font-size:13px;line-height:1.5}
+.timeline button:before{content:'';position:absolute;left:-19px;top:15px;width:10px;height:10px;border-radius:50%;background:#bbb}
+.timeline button.current{font-weight:bold;border-color:#333}
+.timeline button.current:before{background:#333}
+.timeline button.cleared:before{background:#b08a3e}
+.gamecenter h2{text-align:left;margin:0;font-size:23px}
+.game-meta{color:#666;font-size:13px;margin:4px 0 8px}
+.progress{height:4px;background:#e3e3e3;margin-bottom:12px}
+.progress i{display:block;height:100%;background:#333;transition:width .3s}
+
+.stage{position:relative;overflow:hidden;background:#eee;border:1px dashed #bbb;height:clamp(240px,36vh,420px);display:flex;flex-direction:column;justify-content:space-between;padding:12px;text-align:center;color:#777;transition:background .4s}
+.actors{display:flex;justify-content:center;gap:12%;align-items:end;flex:1}
+.actor{width:36%;max-width:180px;opacity:.45;transition:opacity .2s}
+.actor.active{opacity:1}
+.actor svg{width:100%;height:clamp(120px,22vh,220px)}
+.actor span{display:block;background:#fff;padding:4px;font-size:13px;color:#333}
+.stage .tag{position:absolute;top:34px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:bold;padding:2px 10px;border-radius:20px;background:#7a3b2e;color:#fff;display:none}
+
+.speech{background:#fff;border:1px solid #ccc;border-radius:8px;padding:16px 18px;margin-top:14px;min-height:140px;cursor:pointer}
+.speech .who{font-weight:bold}
+.speech p{margin:8px 0;white-space:pre-wrap}
+.speech small{color:#777}
+.speech.narration .who{color:#777;font-weight:normal;font-size:13px}
+.speech.narration p{font-size:17px}
+.kind{display:inline-block;font-size:12px;font-weight:bold;padding:2px 10px;border-radius:20px;background:#333;color:#fff;margin-bottom:6px}
+.kind.big{background:#b08a3e}
+.kind.theory{background:#2e5a7a}
+.kind.flag{background:#6b4a7a}
+.kind.if{background:#7a3b2e}
+.kind.history{background:#3e7a4a}
+.kind.alt{background:#666}
+.situation h4{margin:0 0 6px}
+.situation ul{margin:6px 0;padding-left:1.3em}
+.situation li{margin:4px 0}
+.result h4{margin:4px 0;font-size:18px}
+.result .retry{display:block;margin-top:12px;font-size:14px;padding:8px 14px;background:transparent;border:1.5px solid #7a3b2e;color:#7a3b2e;border-radius:4px;cursor:pointer}
+.result .retry:hover{background:#7a3b2e;color:#fff}
+.result .sub{border-top:1px solid #ddd;margin-top:10px;padding-top:8px;font-size:14px}
+.result .sub b{display:block;font-size:13px;color:#555}
+.titlecard{text-align:center;padding:10px 0}
+.titlecard .ch{font-size:13px;color:#777}
+.titlecard h4{font-size:24px;margin:2px 0}
+.titlecard .q{display:inline-block;border:2px solid #333;padding:6px 18px;margin-top:8px;font-weight:bold}
+.eventtext{text-align:center;font-size:20px;font-weight:bold;padding:24px 0}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.choices.four{grid-template-columns:repeat(2,1fr)}
+.choices button{min-height:62px;text-align:left}
+.choices button.picked{border:2px solid #333;font-weight:bold}
+.controls{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+
+.note{background:#fff;border:1px solid #ddd;padding:12px 14px;border-radius:6px;font-size:14px}
+.note p{margin:6px 0}
+.note ul{margin:4px 0;padding-left:1.2em}
+.meter{letter-spacing:4px;font-size:18px;color:#6b4a7a}
+.gamegrid aside p,.gamegrid aside li{font-size:14px}
+
+/* review */
+.review section{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.review h3{margin-top:0}
+.review textarea{width:100%;min-height:90px;font:inherit;padding:8px;border:1px solid #bbb}
+.quiz{margin:10px 0 14px}
+.quiz .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.quiz .ok{color:#3e7a4a;font-weight:bold}
+.quiz .ng{color:#7a3b2e;font-weight:bold}
+.piece{border-left:4px solid #b08a3e;padding:8px 14px;background:#fbf7ee}
+.mychoice{border-bottom:1px solid #eee;padding:6px 0;font-size:14px}
+#gameLog{max-height:80vh;overflow:auto}
+#logBody p{border-bottom:1px solid #ddd;padding-bottom:8px;margin:6px 0}
+
+/* IF mode & effects */
+#game.ifmode .stage .tag{display:block}
+.fx-shake{animation:shake .5s 2}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
+@media(max-width:850px){.gamegrid{grid-template-columns:1fr}.gamegrid>aside:first-child,.gamegrid>aside:last-child{border:0;border-bottom:1px solid #ddd}.timeline{grid-template-columns:repeat(4,1fr);border:0;padding:0;margin:0}.timeline button:before{display:none}.gamegrid>aside,.gamecenter{padding:16px}.choices,.choices.four{grid-template-columns:1fr}.stage{height:240px}}
+@media(prefers-reduced-motion:reduce){.fx-shake,.fx-fire{animation:none}}
+</style>
+<style>
+/* ===== Figmaデザイン反映（和風テーマ） ===== */
+:root{--cream:#fdf0da;--paper:#fdf4e3;--line:#e3c088;--red:#7b1e1e;--red2:#9b2a22;--redd:#4f1313;--gold:#d39a3a;--ink:#3b2417;--mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP",serif}
+body{background:var(--cream);color:var(--ink)}
+main{overflow-x:clip}
+.crest{display:inline-block;flex:none;width:1.4em;height:1.4em;background:url(assets/fx/revised/crest_ivory.png) center/contain no-repeat;vertical-align:middle}
+.crest.red{background-image:url(assets/fx/revised/crest_red.png)}
+header{background:var(--redd);color:#fbe7c4;padding:10px max(4%,calc((100% - 1160px)/2));box-shadow:0 2px 0 var(--gold)}
+header strong,footer strong{font-family:var(--mincho);font-size:22px;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+header nav{gap:0}
+header nav a,footer nav a{text-decoration:none;font-family:var(--mincho);font-size:14px;padding:0 16px}
+header nav a+a{border-left:1px solid #fbe7c466}
+header nav a:hover,footer nav a:hover{color:var(--gold)}
+footer{background:var(--redd) url(assets/fx/revised/wave_pattern.png) right -40px bottom -30px/420px auto no-repeat;color:#fbe7c4;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+footer p{width:100%;font-size:13px;opacity:.8}
+/* フッターの装飾：上に木と山の風景、フッター内は左右の青海波と金の線 */
+main{padding-bottom:0}
+.cta-end{position:relative;z-index:2;padding:24px 20px 140px;margin-bottom:0}
+.cta-end:before,.cta-end:after{content:'';position:absolute;bottom:-12px;pointer-events:none}
+.cta-end:before{left:0;right:0;height:150px;background:url(assets/fx/revised/trees.png) left -30px bottom/auto 150px no-repeat,url(assets/fx/revised/mountains.png) left 18% bottom/auto 62px no-repeat,url(assets/fx/revised/mountains.png) right 20% bottom/auto 48px no-repeat}
+.cta-end:after{right:0;width:250px;height:136px;background:url(assets/fx/revised/trees.png) right bottom/contain no-repeat;transform:scaleX(-1)}
+.cta-end .cta{position:relative;z-index:1}
+footer{background:url(assets/fx/revised/wave_pattern.png) right -70px bottom -14px/460px auto no-repeat,url(assets/fx/revised/wave_pattern.png) left -120px bottom -22px/400px auto no-repeat,var(--redd);padding-top:56px;padding-bottom:70px;align-items:flex-start}
+footer nav{display:grid;grid-template-columns:repeat(2,auto);gap:12px 8px}
+footer p{border-top:1px solid #d39a3a66;padding-top:14px;text-align:center;letter-spacing:.08em}
+footer p .nb{display:inline-block}
+@media(max-width:600px){footer p .sep{display:none}footer p .nb{display:block}}
+@media(max-width:600px){.cta-end{padding-bottom:96px}.cta-end:before,.cta-end:after{bottom:-8px}.cta-end:before{height:100px;background-size:auto 100px,auto 40px,0 0}.cta-end:after{width:150px;height:90px}footer{background-size:300px auto,0 0,auto;background-position:right -60px bottom -10px,0 0,0 0;padding-bottom:70px}}
+main h2{font-family:var(--mincho);font-weight:600;letter-spacing:.2em;margin:0 0 36px}
+main h2 span{display:inline-flex;align-items:center;gap:14px;background:var(--red);color:var(--cream);padding:8px 52px;clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,20px 100%,0 50%);font-size:clamp(18px,2.4vw,24px)}
+main h2 span:before,main h2 span:after{content:'';width:1.3em;height:1.3em;background:url(assets/fx/revised/crest_ivory.png) center/contain no-repeat}
+.band{background:transparent}
+#about,#chapters,#characters{position:relative}
+#about:before,#chapters:before,#characters:before{content:'';position:absolute;top:40px;left:-60px;width:260px;height:60px;background:url(assets/fx/revised/cloud_gold_small.png) left center/contain no-repeat;opacity:.9;pointer-events:none}
+#about:after,#chapters:after,#characters:after{content:'';position:absolute;top:30px;right:-60px;width:240px;height:70px;background:url(assets/fx/revised/cloud_gold_wide.png) right center/contain no-repeat;opacity:.9;pointer-events:none}
+/* hero */
+main section.hero{position:relative;display:block;max-width:none;padding:0;min-height:min(80vh,720px);overflow:hidden;background:linear-gradient(90deg,rgba(253,240,218,.97) 0%,rgba(253,240,218,.9) 40%,rgba(253,240,218,0) 68%),url(assets/bg/hero.jpg) center/cover}
+.hero-text{position:relative;z-index:2;max-width:1168px;margin:0 auto;padding:90px 24px 130px}
+.hero-text>*{max-width:580px}
+.lead-q{font-family:var(--mincho);font-size:clamp(18px,2.2vw,26px);font-weight:600;margin:0}
+.lead-q em{color:var(--red);font-style:normal;font-size:1.25em}
+.hero h1{font-family:var(--mincho);font-weight:800;font-size:clamp(52px,8vw,108px);letter-spacing:.04em;color:#2a1810;line-height:1.15;display:flex;align-items:center;gap:.12em;margin:4px 0 10px;white-space:nowrap}
+.hero h1 .crest{font-size:.62em}
+.tagline{display:inline-block;background:var(--redd);color:var(--cream);padding:3px 20px;font-family:var(--mincho);font-size:14px;letter-spacing:.1em;margin:0 0 14px}
+.hero-desc{font-family:var(--mincho);font-size:16px;font-weight:600}
+.cta,a.button,.center .button{background:linear-gradient(#9b2a22,#6e1a1a);border:0;color:var(--cream);font-family:var(--mincho);font-size:20px;letter-spacing:.15em;padding:16px 54px;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);box-shadow:inset 0 0 0 3px var(--gold)}
+.cta:hover,a.button:hover{filter:brightness(1.15)}
+.hero-chara{position:absolute;z-index:1;right:max(0%,calc((100% - 1168px)/2 - 40px));bottom:0;height:min(130%,66vw);transform:translateY(24%);filter:drop-shadow(0 10px 18px #0005);pointer-events:none;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%)}
+.hero-sakura{position:absolute;z-index:1;left:-60px;top:-30px;width:min(34vw,380px);pointer-events:none}
+/* 表紙の下端：背景と信長を下のクリーム色へなじませる */
+@media(max-width:600px){main h2{letter-spacing:.05em}main h2 span{padding-left:22px;padding-right:22px}#about:before,#chapters:before,#characters:before{width:130px;top:0;left:-50px}#about:after,#chapters:after,#characters:after{width:120px;top:-6px;right:-50px}}
+/* 改行の調整：日本語を文節で折り返し、1〜2文字だけの行を作らない */
+main,footer,dialog{word-break:auto-phrase;text-wrap:pretty}
+main h1,main h2,main h3,.chap p,.char p,#about .card p,.hero-desc,.bigq,.tagline,dialog h2,dialog h3{text-wrap:balance}
+.chap .ifcount,.chap .status,.character-detail,header nav a,footer nav a,main h2 span{white-space:nowrap}main section.hero:after{content:'';position:absolute;z-index:1;left:0;right:0;bottom:0;height:min(200px,26vh);background:linear-gradient(rgba(253,240,218,0),rgba(253,240,218,.75) 55%,var(--cream));pointer-events:none}
+.hero-clouds{position:absolute;z-index:2;bottom:-10px;left:-30px;width:min(46vw,520px);pointer-events:none}
+@media(max-width:760px){.hero-chara{right:50%;transform:translateX(50%);height:min(340px,90vw)}.hero-text{padding:50px 20px min(360px,95vw)}.hero-sakura{width:200px}.hero h1{font-size:clamp(32px,11vw,44px)}.tagline{font-size:12px;padding:3px 10px}header nav a{padding:0 10px}}
+/* about */
+.card{background:var(--paper);border:2px solid var(--line);border-radius:6px;box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--line)}
+#about .card h3{font-family:var(--mincho);color:var(--red);font-size:19px}
+.bigq{background:var(--paper);border:0;border-top:3px double var(--gold);border-bottom:3px double var(--gold);font-family:var(--mincho)}
+.bigq strong{color:var(--red)}
+/* chapters */
+#chapterGrid{grid-template-columns:repeat(7,1fr);gap:12px}
+.chap{padding:0;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s}
+.chap:hover{transform:translateY(-3px);background:var(--paper)}
+.chap .thumb{position:relative;height:96px;background:#ecd3a6 url(assets/fx/revised/mountains.png) center bottom/120% auto no-repeat;border-bottom:2px solid var(--line)}
+.chap .thumb.img{background-size:cover;background-position:center}
+.chap .badge{position:absolute;top:8px;left:8px;background:var(--red);color:var(--cream);font-family:var(--mincho);font-size:12px;padding:1px 10px}
+.chap .body{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column}
+.chap .year{font-family:var(--mincho);font-size:24px;font-weight:700;color:var(--red);line-height:1.2}
+.chap h3{font-family:var(--mincho);font-size:16px;margin:4px 0 2px}
+.chap p{font-size:12px;margin:4px 0;flex:1}
+.chap .status{color:var(--red)}
+@media(max-width:1000px){#chapterGrid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:700px){#chapterGrid{grid-template-columns:repeat(2,1fr)}}
+/* characters */
+#characterGrid{grid-template-columns:repeat(5,1fr);gap:14px}
+.char{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.char .portrait{height:200px;background:#f1d9ae no-repeat;background-size:auto 250%;border-bottom:2px solid var(--line)}
+.char .portrait.none{display:grid;place-items:center;background:#ead2a6;color:#8a6a50;font-size:12px}
+.char .portrait.none .crest{font-size:46px;opacity:.35}
+.char .body{padding:10px 12px 14px;flex:1;display:flex;flex-direction:column}
+.char h3{display:inline-block;align-self:flex-start;background:var(--red);color:var(--cream);font-family:var(--mincho);font-size:15px;padding:2px 14px;margin:0 0 4px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.char .yrs{font-size:12px;color:#8a6a50}
+.char p{font-size:13px;margin:4px 0 8px;flex:1}
+.char .character-detail{align-self:flex-start;text-decoration:none;border:1px solid var(--red);color:var(--red);padding:3px 12px;font-size:13px;border-radius:3px}
+.char .character-detail:hover{background:var(--red);color:var(--cream)}
+@media(max-width:1000px){#characterGrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){#characterGrid{grid-template-columns:repeat(2,1fr)}}
+dialog{background:var(--paper);border:2px solid var(--line)}
+dialog h2{font-family:var(--mincho);color:var(--red)}
+/* 人物プロフィール（詳しく見る） */
+dialog.is-prof{max-width:860px;padding:22px 24px 26px}
+dialog.is-prof .close{background:var(--red);color:var(--cream);border:1px solid var(--gold);border-radius:3px;padding:4px 14px;font-size:13px;cursor:pointer}dialog.is-prof .close:hover{background:var(--redd)}
+.prof{display:grid;grid-template-columns:240px 1fr;gap:26px;clear:both;padding-top:4px}
+.prof-side{position:sticky;top:0;align-self:start;height:420px;border:2px solid var(--line);border-radius:4px;background:#f1d9ae url(assets/fx/revised/wave_pattern.png) center bottom/180% auto no-repeat;overflow:hidden;display:grid;place-items:end center}
+.prof-side img{position:absolute;left:0;top:3%;width:100%;height:94%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 8px #0003)}  /* 全身を表示 */
+.prof-side .crest{font-size:80px;opacity:.35;align-self:center}
+.prof-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.prof-head h2{margin:0;font-size:30px;letter-spacing:.06em}
+.prof-read{font-size:13px;color:#8a6a50;letter-spacing:.1em}
+.prof-yrs{font-family:var(--mincho);font-weight:700;color:var(--ink)}
+.prof-meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 6px;font-size:14px}
+.prof-meta dt{background:var(--red);color:var(--cream);font-size:12px;padding:1px 10px;border-radius:2px;align-self:start;margin-top:2px}
+.prof-meta dd{margin:0}
+.prof-main h3{font-family:var(--mincho);color:var(--red);font-size:16px;margin:16px 0 6px;display:flex;align-items:center;gap:8px}
+.prof-main h3:before{content:'';width:8px;height:8px;background:var(--gold);transform:rotate(45deg)}
+.prof-main p{margin:0;font-size:14px}
+.prof-tl{list-style:none;margin:0;padding:0 0 0 4px;border-left:2px solid var(--line)}
+.prof-tl li{display:grid;grid-template-columns:52px 1fr;gap:10px;font-size:14px;padding:3px 0 3px 12px;position:relative}
+.prof-tl li:before{content:'';position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid var(--paper)}
+.prof-tl b{font-family:var(--mincho);color:var(--red)}
+.prof-role{margin-top:18px;background:#7b1e1e14;border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:14px;display:flex;gap:12px;align-items:baseline}
+.prof-role b{flex:none;font-family:var(--mincho);color:var(--red)}
+@media(max-width:700px){dialog.is-prof{padding:16px 16px 20px}.prof{grid-template-columns:1fr;gap:14px}.prof-side{position:relative;height:300px}.prof-head h2{font-size:24px}.prof-role{flex-direction:column;gap:2px}}
+/* game */
+#game{background:var(--cream)}
+#game .gamebar{background:var(--redd);color:var(--cream);border-bottom:2px solid var(--gold)}
+#game .gamebar strong{font-family:var(--mincho);letter-spacing:.12em}
+#game .gamebar button{background:transparent;color:var(--cream);border-color:#fbe7c466}
+#game .gamebar button:hover{background:#ffffff1a}
+#game button{background:var(--paper);border:1px solid #d4ad6c;color:var(--ink)}
+#game button:hover{background:#f6e2bc}
+#game .primary{background:var(--red);border-color:var(--red);color:var(--cream)}
+#game .primary:hover{background:var(--red2)}
+.gamegrid>aside:first-child{border-right:1px solid var(--line)}
+.gamegrid>aside:last-child{border-left:1px solid var(--line)}
+.gamegrid h3{font-family:var(--mincho);color:var(--red)}
+.note{background:var(--paper);border-color:var(--line)}
+.timeline{border-left-color:var(--line)}
+.timeline button.current{border-color:var(--red)!important}
+.timeline button.current:before{background:var(--red)}
+.gamecenter h2{font-family:var(--mincho);color:var(--redd)}
+.progress{background:#ecd8b4}.progress i{background:var(--red)}
+.stage{border:3px solid var(--redd);border-radius:6px;padding:0;height:clamp(300px,50vh,520px);background:#e6cfa5 url(assets/fx/revised/mountains.png) center 85%/80% auto no-repeat;color:#fff}
+.stage.hasbg{background-size:cover;background-position:center}
+.stage:before,.stage:after{content:'';position:absolute;inset:0;pointer-events:none;transition:background .4s}
+.stage:before{z-index:2}
+.stage:after{z-index:3}
+#bgLabel{position:absolute;z-index:4;top:10px;left:10px;background:#0007;color:#fff;padding:2px 12px;border-radius:3px;font-size:12px}
+.stage .tag{z-index:4}
+.actors{position:absolute;inset:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:0;padding:0 6%}
+.actor{width:auto;max-width:none;height:96%;opacity:1;filter:brightness(.55) saturate(.75);transition:filter .2s;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.actor.active{filter:none}
+/* 立ち絵は腿から上を表示：1.6倍に拡大して下にずらし、ステージの下端で切る */
+.actors{padding:0 2%}
+.actors.solo{justify-content:center}
+.actor{width:46%;flex:none}
+.actor img{height:160%;width:auto;max-width:none;display:block;flex:none;transform:translateY(39%)}
+@media(max-width:600px){.actor img{height:122%;transform:translateY(18%)}}
+.actor img.whole{height:80%;transform:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8%);mask-image:linear-gradient(90deg,transparent 0,#000 8%)}
+.actor img.flip{transform:scaleX(-1)}  /* flip：左右反転（相手の方を向かせる） */
+.actor svg{width:150px;height:62%}
+.actor span{background:#fffc}
+#game.ifmode .stage:before{background:rgba(35,10,10,.5);backdrop-filter:sepia(.9) grayscale(.4)}
+.fx-rain:after{background:repeating-linear-gradient(105deg,rgba(220,230,240,.4) 0 2px,transparent 2px 11px),rgba(30,40,55,.5);background-size:60px 60px,auto;animation:rain .35s linear infinite}
+@keyframes rain{to{background-position:-20px 60px,0 0}}
+.fx-fire:after{background:radial-gradient(ellipse at 50% 110%,rgba(255,140,30,.9),rgba(160,30,0,.65) 55%,rgba(40,0,0,.75));animation:fire 1s infinite alternate}
+@keyframes fire{from{opacity:.65}to{opacity:1}}
+.fx-fade:after{background:rgba(0,0,0,.85)}
+.speech{background:#fffaf0;border:2px solid var(--redd);border-radius:6px}
+.speech .who{display:inline-block;background:var(--red);color:var(--cream);font-family:var(--mincho);padding:1px 16px;border-radius:2px}
+.speech.narration .who{background:transparent;color:#8a6a50;padding:0}
+.speech p{font-size:17px}
+.speech.narration p{font-family:var(--mincho);font-size:18px}
+#game.ifmode .speech{border-color:#7a3b2e;background:#fbefe9}
+.choices button{background:var(--paper)!important;border:2px solid #c99a55!important;font-size:15px}
+.choices button:hover{background:#f6e2bc!important}
+.choices button.picked{border-color:var(--red)!important;color:var(--red)}
+.titlecard h4{font-family:var(--mincho);color:var(--redd);font-size:28px}
+.titlecard .q{border-color:var(--red);color:var(--red);font-family:var(--mincho)}
+.eventtext{font-family:var(--mincho);font-size:22px;color:var(--redd)}
+.review section{background:var(--paper);border-color:var(--line)}
+.review h3{font-family:var(--mincho);color:var(--red)}
+@media(prefers-reduced-motion:reduce){.fx-rain:after,.fx-fire:after{animation:none}}
+</style>
+</head>
+<body>
+<header><strong><span class="crest"></span>信長の選択</strong>
+<nav aria-label="メインメニュー"><a href="#about">このサイトでできること</a><a href="#chapters">章一覧</a><a href="#characters">登場人物</a></nav></header>
+<main>
+<section class="hero" id="top">
+  <img class="hero-sakura" src="assets/fx/revised/sakura_branch_left.png" alt="">
+  <div class="hero-text">
+    <p class="lead-q">もし、あなたが<em>織田信長</em>だったら？</p>
+    <h1><span class="crest red"></span>信長の選択</h1>
+    <p class="tagline">― 選択で歴史が動き出す、戦国体験ストーリー ―</p>
+    <p class="hero-desc">史実の分かれ道で、あなたが決める。<br>違う道を選べば、歴史は「もしも」の世界へ。<br>そして、本当の歴史と比べて学ぶ――。</p>
+    <a class="button cta" href="#chapters">物語をはじめる ≫</a>
+  </div>
+  <img class="hero-chara" src="assets/chara/nobunaga/hero.png" alt="">
+  <img class="hero-clouds" src="assets/fx/revised/cloud_gold_wide.png" alt="">
+</section>
+<div class="band"><section id="about">
+  <h2><span>このサイトでできること</span></h2>
+  <div class="bigq">この物語を通して考える、ひとつの問い<strong>信長はなぜ天下に手が届き、<br>なぜ本能寺で倒れたのか？</strong></div>
+  <div class="grid">
+    <article class="card"><h3>① 状況を読んで決める</h3><p>選ぶ前に「状況カード」で当時の情報を確認。信長と同じ条件で判断します。</p></article>
+    <article class="card"><h3>② 史実か、IFか</h3><p>史実と違う道を選ぶと「もしも」の結末へ。なぜ史実はそうならなかったのかを学べます。</p></article>
+    <article class="card"><h3>③ 答えのかけらを集める</h3><p>章をクリアするたびに問いへの手がかりが手に入り、最後に自分の答えを書きます。</p></article>
+  </div>
+</section></div>
+<section id="chapters"><h2><span>物語の章一覧</span></h2><div class="grid" id="chapterGrid"></div></section>
+<div class="band"><section id="characters"><h2><span>主な登場人物</span></h2><div class="grid" id="characterGrid"></div></section></div>
+<section class="center cta-end"><a class="button cta" href="#chapters">物語をはじめる ≫</a></section>
+</main>
+<footer><strong><span class="crest"></span>信長の選択</strong><nav><a href="#top">トップ</a><a href="#about">このサイトについて</a><a href="#chapters">章一覧</a><a href="#characters">登場人物</a></nav><p><span class="nb">ストーリー分岐型 日本史学習Webサイト</span><span class="sep">｜</span><span class="nb">© 2026 信長の選択</span></p></footer>
+<dialog id="detail"><button class="close" id="close">閉じる ×</button><div id="content"></div></dialog>
+
+<div id="game" hidden>
+  <div class="gamebar"><strong>信長の選択</strong><div><button id="logOpen">会話ログ</button><button id="restart">章の最初から</button><button id="home">トップへ戻る</button></div></div>
+  <div class="gamegrid">
+    <aside><h3>◷ 年表</h3><div id="timeline" class="timeline"></div></aside>
+    <div class="gamecenter">
+      <h2 id="gameTitle"></h2>
+      <div id="meta" class="game-meta"></div>
+      <div class="progress"><i id="bar"></i></div>
+      <div id="play">
+        <div class="stage" id="stage"><small id="bgLabel"></small><span class="tag">IF・史実ではありません</span><div class="actors" id="actors"></div></div>
+        <div class="speech" id="speech" tabindex="0" role="button" aria-label="会話を進める"></div>
+        <div id="choices" class="choices"></div>
+        <div class="controls"><button id="back">← 戻る</button><button class="primary" id="next">次へ →</button></div>
+      </div>
+      <div id="review" class="review" hidden></div>
+    </div>
+    <aside>
+      <div class="note"><h3>この章の問い</h3><p id="chQ"></p></div>
+      <div class="note"><h3>この章で学ぶ史実</h3><ul id="facts"></ul></div>
+      <div class="note" id="situationBox" hidden><h3>いまの状況</h3><div id="situation"></div></div>
+      <div class="note" id="meterBox" hidden><h3>光秀との関係</h3><div class="meter" id="meter"></div><small>あなたの接し方が、第6章の結末に関わる。</small></div>
+      <small id="saveStatus"></small>
+    </aside>
+  </div>
+</div>
+<dialog id="gameLog"><button class="close" id="logClose">閉じる ×</button><h2>会話ログ</h2><div id="logBody"></div></dialog>
+
+<script>
+/* =====================================================
+   シナリオデータ
+   ・line   : 台詞（who が「ナレーション」なら語り）
+   ・card   : 状況カード（選択の前に読む資料）
+   ・event  : 選べない出来事（fx: shake / rain / fire / fade）
+   ・choice : 選択（kind: big=歴史の転機 / small=通常 / theory=諸説 / flag=光秀との関係）
+       option.route: history=史実 / if=IFルート / alt=史実と違うが物語は続く / theory / flag
+   ・bg     : 背景の場所（フレームにはならない）
+   ===================================================== */
+const N=t=>({t:'line',who:'ナレーション',text:t});
+const L=(who,text,e)=>({t:'line',who,text,e});  // e = 表情（例：'驚き'）。省略で「通常」
+const C=(title,items)=>({t:'card',title,items});
+const E=(text,fx,exit)=>({t:'event',text,fx,exit});  // exit = この出来事で退場する人物（立ち絵を消す）
+const BG=text=>({t:'bg',text});
+const Q=(id,kind,q,opts,history)=>({t:'choice',id,kind,q,opts,history});
+
+const DATA=[
+/* ---------- 第1章 ---------- */
+{title:'うつけと呼ばれて',era:'1551〜1553年・尾張',year:'1553',sub:'信長の少年時代と、二人の大人',partner:'平手政秀',
+ q:'「うつけ」と呼ばれた若者は、何を考えていたのか？',
+ facts:['父・織田信秀が亡くなり（1551年説・1552年説あり）、信長が家督を継いだ。','守役の平手政秀が1553年に自害した。','1553年、美濃の斎藤道三と正徳寺で会見し、道三に認められたと伝わる。'],
+ steps:[
+  N('これは、いまからおよそ470年前。日本が「戦国時代」と呼ばれていたころの物語。'),
+  N('そのころ京都には「将軍」がいて、室町幕府が武士たちをまとめることになっていた。'),
+  N('だが、1467年に始まった応仁の乱で京都は焼け、将軍の力は大きく弱まった。'),
+  N('すると各地に、自分の力で国を治め、となりの国を奪い合う大名が現れた。これを「戦国大名」という。'),
+  N('家来が主君をしのいで成り上がる「下剋上」も、めずらしくなかった。家柄よりも、力と知恵がものを言う時代だった。'),
+  N('大名たちが目指したのは「天下」。当時の天下は、日本全国というより、将軍のいる京都とその周りを指すことが多かった。'),
+  C('戦国時代のキーワード',['室町幕府：将軍を中心とした武士の政府。戦国時代には力が弱まっていた','応仁の乱（1467〜1477年）：京都を舞台にした大きな争い。戦国時代のはじまりとされる','戦国大名：自分の力で国を治めた大名','下剋上：身分の下の者が、上の者をしのいで力を持つこと','天下：将軍のいる京都とその周り（のちに日本全体の意味でも使われる）']),
+  N('物語の舞台は尾張（いまの愛知県西部）。尾張の守護（国の長）は斯波氏だったが、実際に国を動かしていたのは、その家来の織田一族だった。'),
+  N('織田一族もいくつもの家に分かれて争っていた。信長が生まれたのは、その中の織田弾正忠家。もとは家老の家柄だったが、父・信秀の代に大きく力をのばしていた。'),
+  BG('尾張・萬松寺'),
+  N('天文二十年（1551年）ごろ。尾張のまわりには、東に駿河・遠江・三河を治める今川氏、北に美濃の斎藤氏と、強い大名がひしめいていた。'),
+  N('尾張の一部を治めていた織田信秀が亡くなった。跡を継ぐのは、町で「大うつけ」と噂される若者――織田信長。'),
+  N('葬儀が行われたのは、織田家ゆかりの寺・萬松寺。その場には、信長の守役（教育係）として幼いころから仕えてきた家老・平手政秀の姿もあった。'),
+  L('平手政秀','若様、本日はお父上のご葬儀。せめて身なりだけは整えてくだされ。','困り顔'),
+  L('織田信長','……わかっている。','真剣'),
+  C('当時の信長',['髪を茶筅髷に結い、袴もはかず、腰にひょうたんをぶら下げていたと伝わる（『信長公記』）','町の若者と駆け回り、瓜や柿をかじりながら歩いたという','家臣の中には、品行方正な弟・信勝（信行）に家を継がせたいと考える者もいた']),
+  Q('c1a','small','父の葬儀の場で、あなたはどうする？',[
+   {text:'礼儀正しく焼香する',route:'alt',lines:[['平手政秀','おお……若様……！','笑顔'],['ナレーション','家臣たちはほっとした。だが、ある者はつぶやいた。「本当の若様は、どちらなのだ？」']],res:'周りを安心させることはできた。しかし「うつけ」という評判は、すぐには消えないだろう。'},
+   {text:'いつもの格好で現れ、抹香を仏前に投げつける',route:'history',lines:[['ナレーション','家臣たちがざわめく。信長は振り返りもせず、寺を出ていった。'],['平手政秀','若様っ……！','驚き']],res:'これは『信長公記』に残る有名な逸話。信長は普段の格好で現れ、抹香をつかんで仏前に投げつけて帰ったという。一方、弟の信勝は礼儀正しくふるまい、評判を上げた。'},
+   {text:'葬儀には出ない',route:'alt',lines:[['平手政秀','なんと……。家臣たちに何と申せばよいのか。','困り顔']],res:'当主の葬儀に出なければ、家臣の信頼を大きく失っただろう。家督を弟に奪われるきっかけになったかもしれない。'}
+  ],'『信長公記』によれば、信長は葬儀で抹香を投げつけた。信長がなぜそうしたのか、本当の理由は記録に残っていない。'),
+  N('家督を継いだ信長だったが、家臣の中には信長を見限り、弟の信勝に期待する者も少なくなかった。'),
+  N('平手政秀は、そんな信長と家臣たちの間で、ひとり心をくだいていた。'),
+  BG('尾張・那古野'),
+  L('平手政秀','若様。どうか、もう少しだけ、ご自分のお立場をお考えくだされ。','困り顔'),
+  L('織田信長','じいは、いつも同じことばかり言うな。','考え中'),
+  N('天文二十二年（1553年）閏一月――。'),
+  E('平手政秀が、自ら命を絶った。','fade','平手政秀'),
+  N('理由ははっきりしない。信長の振る舞いを命がけで諫めるためだったとも、平手の息子と信長の争いが原因だったとも言われる。'),
+  N('この出来事は、あなたがどんな選択をしても変わらない。歴史には、動かせないものもある。'),
+  L('織田信長','……じい。','悲しみ'),
+  N('信長はのちに、平手を弔うために政秀寺を建てたとされる。'),
+  BG('美濃と尾張の境・正徳寺'),
+  N('同じ年の四月。隣国・美濃の斎藤道三から、会見の申し入れが届いた。'),
+  N('道三は、一代で美濃を奪ったとも語られる人物（現在は父と二代での出世とする説が有力）。そして信長の妻・帰蝶（濃姫）の父でもある。'),
+  L('斎藤道三','婿殿が噂どおりのうつけなら……尾張を攻め取るまでよ。','不敵な笑み'),
+  C('会見の前に',['道三は会見の前に、町はずれの小屋から信長の行列をこっそり見ていたと伝わる','信長の行列には、長い槍の部隊や数百丁の鉄砲が並んでいたとされる','美濃と尾張は、信長と帰蝶の結婚によって同盟を結んでいた']),
+  Q('c1b','big','道三との会見に、どんな姿で臨む？',[
+   {text:'最初から最後まで正装で通す',route:'alt',lines:[['斎藤道三','……ふむ。噂ほどではない、普通の若者よな。','呆れ顔']],res:'礼儀は守れた。だが、道中も正装だったなら、道三に「この男は只者ではない」という強い印象は残らなかったかもしれない。'},
+   {text:'うつけ姿のまま会見の場に出る',route:'if',title:'美濃との同盟、崩れる',lines:[['斎藤道三','噂どおりのうつけか。尾張は、いずれわしのものよ。','呆れ顔']],res:'道三が信長を見限っていたら、美濃との同盟は冷え、尾張はいつ攻められてもおかしくない国になっていたかもしれない。',explain:'会見の目的は、同盟相手に「頼れる婿」だと示すこと。信長は、ただ奇抜なだけではなく、見せる相手と場面を選んでいた。'},
+   {text:'道中はうつけ姿、会見の場では正装に着替える',route:'history',lines:[['ナレーション','寺に着いた信長は、髪を結い直し、正装に着替えて道三の前に現れた。'],['織田信長','お待たせいたした。','得意げ'],['斎藤道三','……！','驚き']],res:'『信長公記』によれば、信長は道中は普段の姿で進み、寺で正装に改めて現れた。会見のあと道三は「わしの息子たちは、あのうつけの家来になるだろう」と語ったという。'}
+  ]),
+  N('道三は、信長を認めたと伝わる。うつけの若者は、見せる姿を自分で選んでいたのかもしれない。'),
+  N('その三年後（1556年）、道三は息子・義龍との戦いで命を落とす。美濃は、信長にとって「いつか手に入れるべき国」になった。'),
+  N('一方で信長は、家督を争った弟・信勝との戦いに勝ち、1559年ごろまでに尾張のほとんどをまとめていった。')
+ ],
+ quiz:[['信長の若いころの姿を伝える、家臣・太田牛一が書いた記録は？',['日本書紀','信長公記','太平記'],1],['1553年、信長と正徳寺で会見した美濃の大名は？',['斎藤道三','今川義元','武田信玄'],0],['信長の守役で、1553年に自ら命を絶った家臣は？',['前田利家','柴田勝家','平手政秀'],2]],
+ reflect:'信長が「うつけ」の姿と正装を使い分けたのは、なぜだと思う？',
+ piece:'信長は、周りにどう見られるかを計算して行動していた。常識はずれの振る舞いは、ただの乱暴ではなかったのかもしれない。'},
+
+/* ---------- 第2章 ---------- */
+{title:'桶狭間の戦い',era:'1560年・尾張',year:'1560',sub:'圧倒的な大軍に、どう挑むか',partner:'柴田勝家',
+ q:'圧倒的に不利だった信長は、なぜ勝てたのか？',
+ facts:['1560年（永禄3年）5月、今川義元が大軍で尾張へ進んだ。','信長は清洲城から出撃し、桶狭間で義元を討ち取った。','この結果、松平元康（のちの徳川家康）が今川家から独立し、1562年ごろ信長と同盟を結んだ（清洲同盟）。'],
+ steps:[
+  N('道三の死で、美濃との同盟は崩れた。尾張をまとめたばかりの信長に、今度は東から大きな危機が迫る。'),
+  BG('今川軍の本陣'),
+  N('永禄三年（1560年）五月。駿河・遠江・三河を治める今川義元が、大軍を率いて尾張へ進んできた。'),
+  L('今川義元','尾張の小せがれなど、ひと踏みよ。','不敵な笑み'),
+  N('義元は「海道一の弓取り」とも呼ばれた有力な大名。このとき尾張に攻め込んだねらいは、国境の城を固めるためだったとも、さらに先の京都を目指していたとも言われる。'),
+  N('清洲城では、すぐに軍議が開かれた。'),
+  BG('尾張・清洲城'),
+  C('戦力と状況',['今川軍：約2万5千（4万とする記録もある）','織田軍：動かせるのは数千ほど','国境の丸根砦・鷲津砦が、今川軍に攻められている','今川軍の先鋒には、三河の松平元康（のちの徳川家康）がいる','重臣たちは「清洲城に籠もるべき」と勧めている','援軍を送ってくれる味方の大名は、いない']),
+  L('柴田勝家','殿、ここは清洲城に籠もり、守りを固めるべきです！','真剣'),
+  L('織田信長','……。','考え中'),
+  N('前の晩、信長は軍議で作戦を語らず、世間話だけをして家臣を帰したという。家老たちは「運が尽きるときは、知恵の鏡も曇るものだ」と嘆いた（『信長公記』）。'),
+  N('夜明け前。丸根砦・鷲津砦が攻撃を受けているという知らせが届く。'),
+  Q('c2a','big','あなたが信長なら、どうする？',[
+   {text:'清洲城に籠城する',route:'if',title:'織田家、滅亡',lines:[['柴田勝家','守りは固めました！','真剣'],['ナレーション','今川軍は清洲城を取り囲んだ。だが、いくら待っても助けに来る味方はいない。']],res:'兵糧が尽きれば、城を明け渡すしかない。織田家はここで滅び、「織田信長」の名が歴史に残ることはなかったかもしれない。',explain:'籠城は「援軍が来る」ときに強い作戦。状況カードにあるとおり、信長には頼れる援軍がなかった。待つほど不利になる状況だった。'},
+   {text:'自ら出撃する',route:'history',lines:[['織田信長','貝を吹け！ 具足をよこせ！','真剣'],['ナレーション','信長は「人間五十年……」と敦盛を舞い、わずかな供だけを連れて城を飛び出した。']],res:'『信長公記』によれば、信長は敦盛を舞い、立ったまま食事をとって出陣した。熱田神宮で兵が追いつくのを待ち、善照寺砦へ向かった。'},
+   {text:'今川に降伏する',route:'if',title:'今川家の家臣・織田信長',lines:[['ナレーション','信長は今川義元に頭を下げた。尾張は今川家の領地となった。']],res:'命は助かったかもしれない。だが尾張は今川のものとなり、信長が自分の判断で国を動かすことは二度となかっただろう。',explain:'降伏すれば、領地も家臣も今川の思いのまま。信長にとっては、戦わずに滅びるのと近い選択だった。'}
+  ]),
+  BG('善照寺砦〜中島砦'),
+  N('善照寺砦、そして中島砦へ。そのとき、空が急に暗くなった。'),
+  E('激しい雨と風が、今川軍の陣を襲った。','rain'),
+  N('『信長公記』は、楠の大木が倒れるほどの雨だったと記す。雨がやんだとき、今川義元の本陣は、すぐ目の前にあった。'),
+  C('議論が続く「攻め方」',['迂回奇襲説：山を回り込み、油断した本陣を横から襲った（明治時代の陸軍の研究などで広まった）','正面攻撃説：『信長公記』を読み直し、正面から攻めかかったとする説（近年有力）','どの説でも、義元の本陣に攻めかかれたことが勝敗を分けた']),
+  Q('c2b','theory','信長は、どう攻めたと思う？',[
+   {text:'山を回り込んで奇襲した',route:'theory',lines:[],res:'あなたは「迂回奇襲説」を選んだ。昔の教科書やドラマで広く知られた説だが、『信長公記』には回り込んだという記述がなく、近年は疑問視されている。'},
+   {text:'正面から攻めかかった',route:'theory',lines:[],res:'あなたは「正面攻撃説」を選んだ。『信長公記』を読み直した研究から有力になった説。疲れた前線の部隊が崩れ、本陣まで押し込めたと考える。'},
+   {text:'本陣の位置を知り、そこだけを狙った',route:'theory',lines:[],res:'あなたは「情報を重く見る見方」を選んだ。義元の居場所を知らせた者が手柄第一とされた、という話が根拠に挙げられるが、これは後の時代の記録に見える話。'}
+  ],'決着はついていない。大切なのは「どの記録をもとにした説なのか」を考えること。'),
+  BG('桶狭間'),
+  E('織田軍が、今川義元の本陣へなだれ込む。','shake'),
+  N('義元は討ち取られた。大軍を率いた大名が、数千の軍に敗れたのだ。'),
+  N('この勝利で、信長の名は一気に知れわたった。そして、今川家の支配も大きくゆらぎはじめる。'),
+  BG('三河・岡崎城'),
+  N('戦いのあと、今川軍の先鋒だった松平元康は、岡崎城に戻って今川家から独立した。'),
+  L('徳川家康','今川のもとを離れ、三河は、わが手で治める。','真剣'),
+  N('元康は少年のころ、人質として織田家に預けられていたことがある。そのとき信長と顔を合わせていたとも伝わる。'),
+  N('1562年ごろ、信長と元康は同盟を結ぶ（清洲同盟）。東を気にせずに済むようになった信長は、いよいよ美濃へ目を向ける。')
+ ],
+ quiz:[['桶狭間の戦いで信長が破った大名は？',['武田信玄','今川義元','上杉謙信'],1],['桶狭間の戦いがあったのは何年？',['1560年','1575年','1582年'],0],['桶狭間のあと独立し、信長と同盟を結んだのは？',['明智光秀','羽柴秀吉','松平元康（徳川家康）'],2]],
+ reflect:'重臣たちは籠城を勧めた。それでも信長が出撃を選んだ理由を、状況カードの情報から考えてみよう。',
+ piece:'信長は、不利なときほど「待つ」より「動く」ことを選んだ。そして桶狭間の勝利が、家康との同盟という次の一手を生んだ。'},
+
+/* ---------- 第3章 ---------- */
+{title:'美濃から京へ',era:'1567〜1568年・美濃／京都',year:'1567',sub:'戦わずに勝つ。大義名分を手に入れる',partner:'明智光秀',
+ q:'信長はなぜ、京へ上ることができたのか？',
+ facts:['1567年、美濃三人衆が味方についたこともあり、稲葉山城を落とした。','城下を「岐阜」と改め、「天下布武」の印を使い始めた。','1568年、足利義昭を奉じて京へ上り、義昭は第15代将軍となった。'],
+ steps:[
+  N('桶狭間から数年。清洲同盟で東の守りを固めた信長は、本拠を小牧山城（1563年）に移し、美濃攻めに力を注いでいた。'),
+  BG('美濃・稲葉山城'),
+  N('道三が亡くなったあと、美濃はその子・義龍、さらに孫の龍興が治めていた。信長は何年も美濃を攻めたが、なかなか落とせない。'),
+  C('美濃攻めの状況',['稲葉山城は、険しい山の上にある堅い城','美濃には「美濃三人衆」と呼ばれる有力な家臣たちがいた（稲葉一鉄・安藤守就・氏家卜全）','若い当主・龍興と家臣たちの間には、すきまが生まれていた','長く美濃にとどまれば、ほかの大名に背後をつかれるおそれがある']),
+  Q('c3a','small','稲葉山城を、どう攻める？',[
+   {text:'大軍で力攻めする',route:'alt',lines:[['ナレーション','織田軍は山を駆け上がったが、守りは固く、多くの兵が倒れた。']],res:'険しい山城を力で攻めれば、犠牲は大きくなる。実際、信長はそれまで何度も美濃攻めに苦戦していた。'},
+   {text:'有力な家臣を味方に引き込む（調略）',route:'history',lines:[['ナレーション','使者が行き交い、やがて美濃三人衆から「信長様にお味方する」との返事が届いた。']],res:'1567年、美濃三人衆が信長に味方すると伝えてきた。信長はすぐに兵を出し、稲葉山城を囲んで落とした。'},
+   {text:'城を囲み、降伏を待つ',route:'alt',lines:[['ナレーション','包囲は長引いた。そのあいだ、周りの大名たちは尾張の様子をうかがっていた。']],res:'時間をかければ、周りの大名に背後をつかれる危険があった。'}
+  ],'1567年、美濃三人衆が信長方につき、稲葉山城は落ちた。戦うだけでなく、敵を味方に変えることも信長の武器だった。'),
+  N('永禄十年（1567年）。稲葉山城は落ちた。'),
+  L('織田信長','この地を「岐阜」と名づける。','得意げ'),
+  N('信長はこのころから「天下布武」と刻んだ印を使い始める。「武力で天下を取る」と説明されることが多いが、「天下＝京とその周り」の秩序を整えるという意味だったとする説もある。'),
+  N('そのころ京都では、大事件が起きていた。1565年、13代将軍・足利義輝が、三好氏の一派らに襲われて命を落としたのだ（永禄の変）。'),
+  N('義輝の弟・義昭は京都を逃れ、自分を将軍にするために力を貸してくれる大名を探していた。'),
+  BG('岐阜城'),
+  N('そして1568年。一人の男が信長のもとを訪れた。'),
+  L('明智光秀','足利義昭様のお使いとして参りました。明智光秀と申します。'),
+  N('光秀の前半生は、よく分かっていない。義昭と信長の間を取り持ったとされ、のちに信長の重臣となる人物だ。'),
+  L('明智光秀','義昭様は兄・義輝様を殺され、将軍の座につけずにおられます。信長様のお力で、京へお連れいただきたいのです。','真剣'),
+  C('義昭の申し出',['13代将軍・足利義輝は1565年に殺された（永禄の変）','弟の義昭は各地の大名を頼ったが、京へ上る手助けを得られなかった','将軍を立てて京へ上れば、「将軍を助ける」という大義名分が手に入る','京への道の途中には、近江の六角氏などの敵がいる']),
+  Q('c3b','big','義昭の願いに、どう答える？',[
+   {text:'引き受け、義昭を奉じて京へ上る',route:'history',lines:[['織田信長','よかろう。義昭様を、京へお連れいたす。','得意げ'],['明智光秀','ありがたき幸せ……！','笑顔']],res:'1568年9月、信長は六角氏を破り、義昭とともに京へ入った。義昭は第15代将軍となった。'},
+   {text:'断り、尾張と美濃を固める',route:'if',title:'天下を見なかった信長',lines:[['明智光秀','……左様でございますか。では、ほかの方を頼ります。','困り顔']],res:'将軍を立てて京へ上る役目は、ほかの大名の手に渡ったかもしれない。信長は東海地方の一大名で終わった可能性もある。',explain:'「将軍を助ける」という名目があったからこそ、信長は京へ兵を進め、ほかの大名に命令できる立場を得た。'},
+   {text:'義昭を立てず、自分の力だけで京を目指す',route:'if',title:'大義なき上洛',lines:[['ナレーション','織田軍は京へ向かった。だが、行く先々の大名や寺社が、信長を「都を荒らす者」として敵視した。']],res:'名目がなければ、周りの大名や寺社はみな敵に回ったかもしれない。',explain:'戦国時代でも、将軍や朝廷の権威は大きかった。信長は、その権威を味方につけて動いた。'}
+  ]),
+  N('上洛の準備のさなか、信長は光秀と二人で話す機会を得た。'),
+  Q('c3c','flag','光秀という男を、どう見る？',[
+   {text:'「学のある男だ。そばで使ってみたい」',route:'flag',flag:1,lines:[['明智光秀','……ありがたきお言葉。','笑顔']],res:'光秀は、信長の言葉を心に留めたようだ。'},
+   {text:'「将軍の使いにすぎぬ」',route:'flag',flag:0,lines:[['明智光秀','……左様でございますか。','冷めた顔']],res:'光秀は、静かに頭を下げた。'},
+   {text:'「本当に義昭の味方か、試してみる」',route:'flag',flag:0,lines:[['明智光秀','（この方は、人を試されるのか……）','考え中']],res:'光秀は、信長の目をじっと見返した。'}
+  ],'光秀はこのあと、義昭と信長の両方に仕える立場になったとされる。'),
+  BG('京都'),
+  N('1568年9月。信長は義昭とともに京へ入り、義昭は第15代将軍となった。'),
+  L('足利義昭','信長殿は、わが父とも思う恩人じゃ。','笑顔'),
+  N('義昭は手紙で信長を「父」と呼ぶほど喜んだという。'),
+  N('だが信長は、義昭がすすめた副将軍などの役職を断ったと伝わる。将軍の家来になるつもりはなかったのかもしれない。'),
+  N('やがて信長は、将軍の行動を縛る決まり（殿中御掟など）を義昭に認めさせていく。二人の間には、少しずつすきまが生まれていった。')
+ ],
+ quiz:[['信長が稲葉山城を落としたあと、城下につけた名前は？',['安土','岐阜','清洲'],1],['信長に奉じられて京へ上り、第15代将軍となったのは？',['足利義昭','足利義満','足利尊氏'],0],['信長が使った印に刻まれた言葉は？',['風林火山','一所懸命','天下布武'],2]],
+ reflect:'信長が、わざわざ義昭を立てて京へ上ったのはなぜだと思う？',
+ piece:'信長は「戦う」だけでなく、敵を味方に変える調略や、将軍という大義名分を使って勢力を広げた。'},
+
+/* ---------- 第4章 ---------- */
+{title:'包囲網と比叡山',era:'1570〜1571年・越前／近江',year:'1571',sub:'四方を敵に囲まれて',partner:'明智光秀',
+ q:'信長はなぜ、比叡山を焼いたのか？',
+ facts:['1570年、妹・お市の夫である浅井長政が離反し、信長は金ヶ崎から撤退した。','浅井・朝倉氏や寺社などが信長と敵対し、「信長包囲網」と呼ばれる状況になった。','1571年、浅井・朝倉に味方した比叡山延暦寺を焼き討ちした。'],
+ steps:[
+  N('上洛から二年。信長は将軍・義昭の名のもとで、各地の大名に「京都へあいさつに来るように」と呼びかけた。'),
+  BG('越前・金ヶ崎城'),
+  N('元亀元年（1570年）。この呼びかけに応じなかった越前の朝倉義景を、信長は攻めていた。'),
+  N('金ヶ崎城を落とし、さらに進もうとしたそのとき――知らせが届く。'),
+  L('伝令','申し上げます！ 北近江の浅井長政様、朝倉方につかれました！'),
+  L('織田信長','……長政が？ そんなはずはない。','驚き'),
+  N('『信長公記』によれば、信長は最初、この知らせを信じなかったという。'),
+  C('挟み撃ちの危機',['浅井長政は信長の妹・お市の夫で、大切な同盟相手だった','浅井が裏切れば、前の朝倉軍と後ろの浅井軍に挟まれる','京へ戻る道は、敵地の中を通る細い道しかない']),
+  Q('c4a','small','挟み撃ちの危機。どうする？',[
+   {text:'すぐに撤退する',route:'history',lines:[['織田信長','……退くぞ。','真剣'],['木下藤吉郎（羽柴秀吉）','殿はお早く！ ここはこの藤吉郎が食い止めまする！','真剣']],res:'信長はわずかな供とともに京へ逃げ帰った。最後尾で敵を食い止める「しんがり」は、木下藤吉郎（のちの羽柴秀吉）や明智光秀らが務めたとされる。'},
+   {text:'浅井を説得する使者を送る',route:'alt',lines:[['ナレーション','使者が戻るのを待つあいだに、浅井軍は背後に迫っていた。']],res:'説得を待つ時間はなかった。ぐずぐずしていれば、挟み撃ちにされた危険が高い。'},
+   {text:'かまわず朝倉を攻め続ける',route:'alt',lines:[['ナレーション','前から朝倉軍、後ろから浅井軍。織田軍は逃げ場を失った。']],res:'前後から攻められ、信長自身が討たれていたかもしれない。'}
+  ],'信長は迷わず撤退した。この「金ヶ崎の退き口」で、信長は命をつないだ。'),
+  BG('近江・比叡山のふもと'),
+  N('浅井長政が裏切った理由ははっきりしない。浅井家と朝倉家が、古くから深いつながりを持っていたためとも言われる。'),
+  N('同じ年、信長は姉川の戦いで浅井・朝倉軍を破る。だが、戦いは終わらなかった。'),
+  N('浅井・朝倉、三好氏、石山本願寺、そして比叡山延暦寺――各地の勢力が信長に敵対した。のちに「信長包囲網」と呼ばれる状況だ。'),
+  N('1570年の秋、浅井・朝倉軍は比叡山に立てこもった。信長は延暦寺に「味方しないなら、せめて中立を守れ」と求めたが、延暦寺は応じなかった。'),
+  C('比叡山延暦寺とは',['平安時代から続く天台宗の総本山。朝廷や貴族からも深く敬われてきた','多くの荘園（領地）と僧兵を持つ、武力と経済力のある勢力だった','信長の求めを断り、浅井・朝倉軍をかくまった','比叡山は、京と岐阜を結ぶ道のすぐそばにある']),
+  L('明智光秀','殿……比叡山は、古くから朝廷も敬う聖地にございます。','困り顔'),
+  L('織田信長','敵をかくまい、兵を置く。ならば、それは城と同じだ。','怒り'),
+  Q('c4b','big','1571年9月。比叡山をどうする？',[
+   {text:'焼き討ちする',route:'history',lines:[['ナレーション','織田軍は比叡山を囲み、火を放った。']],res:'1571年9月12日、信長は比叡山を攻め、多くの堂や人々が焼かれたと記録されている。ただし発掘調査では、この時期に焼けた建物の跡は多くないという指摘もあり、被害の大きさには議論がある。'},
+   {text:'和睦し、中立を約束させる',route:'if',title:'包囲網、続く',lines:[['ナレーション','比叡山は中立を約束した。だが、浅井・朝倉軍は何度も比叡山を通り、京をおびやかした。']],res:'京のすぐそばに敵の拠点が残れば、信長は四方の敵に兵を分け続けることになったかもしれない。',explain:'信長は比叡山を「宗教」としてではなく、土地と兵を持ち、敵をかくまう「敵の勢力」として見ていた。'},
+   {text:'手を出さず、浅井・朝倉の本拠を先に攻める',route:'if',title:'背中の敵',lines:[['ナレーション','信長が北へ兵を進めたすきに、比叡山にいた敵が京へなだれ込んだ。']],res:'京の近くに敵の拠点を残したまま遠征すれば、背後から京を奪われる危険があった。',explain:'比叡山は京と岐阜を結ぶ道のすぐそば。ここを放っておくことは、信長にとって大きな危険だった。'}
+  ]),
+  N('焼き討ちには、光秀も加わっていた。戦いのあと、光秀は比叡山のふもと・坂本の地を与えられ、坂本城を築く。家臣の中でも異例の出世だった。'),
+  Q('c4c','flag','坂本の地を与えた光秀に、どう声をかける？',[
+   {text:'「よく働いた。坂本はそなたに任せる」',route:'flag',flag:1,lines:[['明智光秀','この光秀、身命を賭してお仕えいたします。','真剣']],res:'光秀は深く頭を下げた。'},
+   {text:'「次の戦も遅れるな」',route:'flag',flag:0,lines:[['明智光秀','……はっ。']],res:'光秀は、短く答えた。'},
+   {text:'何も言わず、次の命令だけを出す',route:'flag',flag:0,lines:[['明智光秀','（……）','冷めた顔']],res:'光秀は黙って命令を受け取った。'}
+  ],'光秀は坂本城主となり、織田家の中で大きな役割を担うようになっていく。'),
+  N('1572年には、甲斐の武田信玄も信長と敵対し、西へ兵を進めた。だが信玄はその途中で病に倒れ、1573年に亡くなる。'),
+  N('信長包囲網は、1573年に義昭が京を追われ、浅井・朝倉が滅んだことで大きく崩れる。室町幕府は、事実上ここで終わりを迎えた。')
+ ],
+ quiz:[['1570年に信長を裏切った、妹・お市の夫は？',['浅井長政','朝倉義景','武田勝頼'],0],['1571年に信長が焼き討ちした寺は？',['東大寺','比叡山延暦寺','石山本願寺'],1],['比叡山焼き討ちのあと、光秀が与えられた地に築いた城は？',['安土城','大坂城','坂本城'],2]],
+ reflect:'比叡山焼き討ちは、信長にとって避けられない判断だったと思う？ 理由も書いてみよう。',
+ piece:'信長は、寺社であっても武力を持って敵対する勢力には容赦しなかった。その強さは、恐れと反発も生んでいった。'},
+
+/* ---------- 第5章 ---------- */
+{title:'長篠と安土',era:'1575〜1580年・三河／近江',year:'1575',sub:'新しい力と、厳しくなる要求',partner:'徳川家康',
+ q:'信長は、新しい力をどう使ったのか？',
+ facts:['1575年、織田・徳川連合軍が長篠・設楽原の戦いで武田勝頼軍を破った。','1576年から琵琶湖のほとりに安土城を築き始めた（1579年に天主が完成）。','1577年、安土の城下町に楽市・楽座などを定めた掟書を出した。'],
+ steps:[
+  N('信玄の死後、武田家を継いだのは息子の勝頼。勝頼は父に負けない勢いで、徳川家康の領地を攻めていた。'),
+  BG('三河・設楽原'),
+  N('天正三年（1575年）。武田勝頼が、徳川家康の長篠城を囲んだ。長篠城は、もとは武田方だった城を家康が取り戻したもの。武田にとっては、取り返したい城だった。'),
+  L('徳川家康','信長殿、どうか援軍を！','困り顔'),
+  C('長篠の状況',['武田軍：約1万5千。強い騎馬武者で知られる','織田・徳川軍：3万以上とされる。信長は大量の鉄砲を用意していた','戦場の設楽原には、小さな川と丘が続いている','長篠城は、武田軍に囲まれて落城寸前']),
+  Q('c5a','small','設楽原で、まず何をする？',[
+   {text:'馬防柵を作り、陣地を固める',route:'history',lines:[['ナレーション','川に沿って、長い柵が組み上げられていく。その後ろに、鉄砲を持った兵が並んだ。']],res:'信長は川沿いに馬防柵を作り、その後ろに鉄砲隊を置いた。さらに別動隊に、武田軍の背後の砦を攻めさせた。'},
+   {text:'数の多さを生かし、先に攻めかかる',route:'alt',lines:[['ナレーション','織田軍は武田軍に向かって進んだ。だが、武田の騎馬武者は手ごわかった。']],res:'数で上回っていても、強い武田軍に正面からぶつかれば犠牲は大きかっただろう。'},
+   {text:'長篠城の救出だけを目指す',route:'alt',lines:[['徳川家康','城の兵を救えれば、ひとまずは……。','困り顔']],res:'実際にも、別動隊（酒井忠次ら）が武田軍の砦を攻め、長篠城を救った。だが信長は、それだけでなく武田軍との決戦の準備も進めていた。'}
+  ],'信長は柵と鉄砲で守りを固め、別動隊に敵の背後をおびやかさせた。武田軍は、柵に向かって攻めるしかなくなった。'),
+  N('五月二十一日。武田軍が、柵に向かって攻めかかった。'),
+  E('鉄砲の音が、設楽原に響き渡る。','shake'),
+  C('鉄砲の使い方（議論が続いている）',['「三段撃ち」説：3000丁を三列に並べ、交代で撃った（江戸時代の書物に見える）','『信長公記』には「鉄砲千挺ばかり」とあり、三段撃ちの記述はない','近年は、柵や地形と組み合わせ、部隊ごとに撃ち続けたとする見方が多い']),
+  Q('c5b','theory','鉄砲は、どう使われたと思う？',[
+   {text:'三列で交代しながら撃った（三段撃ち）',route:'theory',lines:[],res:'あなたは「三段撃ち説」を選んだ。とても有名な説だが確かな記録が少なく、江戸時代に書かれた本から広まったとされる。'},
+   {text:'柵と地形を生かし、部隊ごとに撃ち続けた',route:'theory',lines:[],res:'あなたは近年有力な見方を選んだ。鉄砲だけでなく、柵・地形・兵の数の組み合わせが勝因だと考える。'},
+   {text:'鉄砲より、兵の数と別動隊の働きが大きかった',route:'theory',lines:[],res:'あなたは「兵力・作戦を重く見る見方」を選んだ。兵の数の差や、退路をおびやかした別動隊の役割を重く見る研究もある。'}
+  ],'勝因は一つではない。この戦いで武田軍は山県昌景ら多くの重臣を失い、力を落としていった。'),
+  L('徳川家康','信長殿のおかげで、長篠の城を守ることができました。このご恩は忘れませぬ。','笑顔'),
+  N('長篠の勝利で、信長と家康は東の大きな脅威をおさえた。この年、信長は家督を嫡男・信忠にゆずり、自らは天下のことに力を注ぐようになる。'),
+  BG('近江・安土'),
+  N('翌年の1576年。信長は琵琶湖のほとり、安土山に新しい城を築き始めた。'),
+  N('高くそびえる天主を持つ安土城は、1579年に完成した。宣教師ルイス・フロイスも、その壮麗さを書き残している。'),
+  C('安土の城下町',['安土は、京・岐阜・北陸を結ぶ道の途中にあり、琵琶湖の水運も使える','1577年の掟書では、城下を「楽市」とし、座（同業者の組合）による独占を認めないことなどを定めた','近くを通る商人に、安土に泊まるよう求める決まりもあった','城の工事などの負担を、町の人に課さないことも定めた']),
+  Q('c5c','small','安土の町に人を集めるため、何を一番大切にする？',[
+   {text:'誰でも商売を始められるようにする',route:'history',lines:[['ナレーション','新しい商人たちが、次々と店を開いた。']],res:'楽市・楽座で、新しい商人も商売を始めやすくなった。ただし「完全な自由市場」ではなく、町を栄えさせるための決まりでもあった。'},
+   {text:'道を整え、通る商人を町に泊まらせる',route:'history',lines:[['ナレーション','街道を行き交う人々が、安土の町に足を止めるようになった。']],res:'人の流れを町に集める工夫。掟書には実際にこうした決まりがあった。'},
+   {text:'町の人の負担を減らし、安全を守る',route:'history',lines:[['ナレーション','安心して暮らせる町に、人々が移り住んできた。']],res:'掟書には、町の人の負担を軽くする決まりや、治安についての決まりも含まれていた。'}
+  ],'1577年の掟書は、これらをまとめて定めていた。どれも「人と物を城下に集める」ための政策だった。'),
+  N('信長は、各地の攻略を有力な家臣たちに任せた。北陸は柴田勝家、中国地方は羽柴秀吉、そして丹波は明智光秀。'),
+  BG('丹波・亀山'),
+  N('そのころ光秀は、丹波（いまの京都府の中部など）の攻略を任されていた。山深い国の攻略は、何年もかかる厳しいものだった。'),
+  L('明智光秀','殿、丹波をついに平らげました。','笑顔'),
+  N('1579年、光秀は丹波を平定した。翌1580年、信長は光秀の働きを家臣の中で一番だとほめたたえた。'),
+  N('同じ1580年、十年も続いた石山本願寺との戦いが終わった。その戦いの指揮をとっていたのが、長年仕えてきた重臣・佐久間信盛だった。'),
+  N('だが信長は、佐久間信盛を「働きが足りない」として、織田家から追放した。'),
+  Q('c5d','flag','丹波を平定した光秀に、何と言う？',[
+   {text:'「天下に面目をほどこした。見事だ」',route:'flag',flag:1,lines:[['明智光秀','もったいなきお言葉にございます。','笑顔']],res:'光秀の顔に、安堵の色が浮かんだ。'},
+   {text:'「次は中国の毛利だ。休む暇はないぞ」',route:'flag',flag:0,lines:[['明智光秀','……承知いたしました。','困り顔']],res:'光秀は、すぐに次の戦の準備に取りかかった。'},
+   {text:'「働かぬ者は佐久間のように追い払う。心せよ」',route:'flag',flag:0,lines:[['明智光秀','（……）','思い詰めた顔']],res:'光秀は、何も言わずに頭を下げた。'}
+  ],'信長は、佐久間信盛を追放する書状の中で、光秀の丹波での働きを「天下の面目をほどこした」とほめている。ほめることと、厳しく突き放すこと。その両方が、家臣たちの心に重くのしかかっていたのかもしれない。')
+ ],
+ quiz:[['長篠の戦いで信長・家康が破ったのは？',['今川義元','武田勝頼','朝倉義景'],1],['安土の城下町で出された、座の独占を認めない政策は？',['刀狩','太閤検地','楽市・楽座'],2],['「三段撃ち」について正しいのは？',['確かな記録が少なく、議論がある','『信長公記』にくわしく書かれている','長篠では鉄砲は使われなかった'],0]],
+ reflect:'長篠の勝因を一つだけ挙げるとしたら何？ そう考えた理由は？',
+ piece:'信長は、鉄砲・城・町づくりといった新しい力を組み合わせて勢力を広げた。一方で、家臣への要求はますます厳しくなっていった。'},
+
+/* ---------- 第6章 ---------- */
+{title:'本能寺の変',era:'1582年・京都',year:'1582',sub:'天下統一を目前にして',partner:'明智光秀',
+ q:'なぜ信長は、本能寺で倒れたのか？',
+ facts:['1582年3月、武田氏が滅んだ。','5月、安土で徳川家康をもてなす役を光秀が務めたが、途中で中国地方への出陣を命じられた。','6月2日、光秀の軍が本能寺を襲い、信長は自害した。'],
+ steps:[
+  BG('安土城'),
+  N('天正十年（1582年）三月。武田勝頼が天目山で自害し、武田氏は滅んだ。'),
+  N('東の強敵は消えた。西では羽柴秀吉が、中国地方の毛利氏と戦っている。天下統一は、もう目の前に見えていた。'),
+  N('秀吉は備中高松城（いまの岡山県）を水攻めにしていたが、毛利の大軍が助けに来ると知り、信長に援軍を求めた。'),
+  N('五月。武田攻めのお礼に、徳川家康が安土を訪れた。もてなし役を任されたのは、光秀だった。'),
+  L('徳川家康','信長殿、このたびのお招き、かたじけない。','笑顔'),
+  N('ところが、もてなしの途中で光秀は役を解かれ、秀吉を助けるため中国地方へ出陣するよう命じられた。'),
+  N('後の時代の書物には、もてなしの料理が気に入らず信長が光秀を叱った、という話もある。ただし確かな記録ではない。'),
+  L('明智光秀','……承知いたしました。','思い詰めた顔'),
+  N('このころ信長は、四国の長宗我部元親への方針を変え、四国へ攻め込む準備も進めていた。長宗我部との仲立ちをしていたのは、光秀だった。'),
+  {t:'flagsummary'},
+  C('京へ向かう前に',['信長は中国地方へ向かう途中、わずかな供だけで京の本能寺に泊まる予定','光秀は1万を超える軍を率い、丹波の亀山城で出陣の準備をしている','嫡男・信忠も、京の妙覚寺にいる','信長の主な家臣たちは、各地の戦場に散らばっている']),
+  Q('c6a','big','京へ向かう前に、光秀をどう扱う？',[
+   {text:'いつも通り、中国への出陣を命じる',route:'history',lines:[['織田信長','光秀、秀吉を助けてやれ。わしもすぐに後を追う。'],['明智光秀','……はっ。','思い詰めた顔']],res:'信長は光秀を疑わず、わずかな供だけで本能寺に入った。'},
+   {text:'光秀の陣に使者を送り、様子を探る',route:'if',lines:[['ナレーション','信長の使者が、亀山城の光秀のもとを訪れた。']],
+    high:{title:'思いとどまった光秀',res:'これまで信長に認められてきた光秀は、使者の言葉に迷いを捨てたかもしれない。本能寺の変は起こらず、信長は中国地方へ向かい、天下統一を進めた――そんな未来もありえた。'},
+    low:{title:'追い詰められた光秀',res:'疑われていると知った光秀は、かえって急いで兵を挙げたかもしれない。警戒は、信頼のない相手をさらに追い詰めることもある。'},
+    explain:'史実の信長は、光秀が裏切るとはまったく考えていなかった。だからこそ、わずかな供だけで本能寺に泊まった。'},
+   {text:'光秀を中国へ送らず、自分のそばに置く',route:'if',lines:[['織田信長','光秀、そなたはわしと共に来い。','真剣']],
+    high:{title:'並び立つ二人',res:'信頼する光秀をそばに置けば、二人で天下統一を進める未来もあったかもしれない。'},
+    low:{title:'疑いの目',res:'信頼のないままそばに置けば、光秀の不安はさらに大きくなったかもしれない。'},
+    explain:'結末を分けたのは、作戦よりも「信長と光秀の関係」だったのかもしれない。それは一日で作られたものではなかった。'}
+  ]),
+  BG('丹波・亀山城〜京都'),
+  N('六月一日の夜。光秀の軍は亀山城を出た。中国地方へ向かうはずの軍は、京の方へと進んだ。'),
+  L('明智光秀','敵は……本能寺にあり。','決意'),
+  N('※「敵は本能寺にあり」は、後の時代の書物に見える言葉。'),
+  BG('京都・本能寺'),
+  N('六月二日、夜明け前。'),
+  E('本能寺の周りに、ときの声と鉄砲の音が響いた。','fire'),
+  L('森蘭丸','殿！ 明智の軍勢にございます！','驚き'),
+  L('織田信長','……是非に及ばず。','落ち着いた表情'),
+  N('『信長公記』によれば、謀反を起こしたのが光秀だと聞いた信長は「是非に及ばず（もはや、どうしようもない）」と言ったという。'),
+  N('信長は自ら弓や槍をとって戦ったが、やがて奥へ入り、寺に火が放たれた。信長は自害したとされる。四十九歳だった。'),
+  N('信長の遺体は見つからなかった。二条御所に移った信忠も、この日のうちに自害した。'),
+  C('光秀は、なぜ謀反を起こしたのか（今も分かっていない）',['怨恨説：もてなし役を外されるなど、信長への恨みが積もった','野望説：信長を倒し、自分が天下を取ろうとした','四国説：光秀が仲立ちしていた四国の長宗我部氏への方針を信長が変え、光秀の立場が危うくなった','黒幕説：朝廷や足利義昭などが裏で関わっていた']),
+  Q('c6b','theory','あなたは、光秀の動機をどう考える？',[
+   {text:'怨恨説',route:'theory',lines:[],res:'あなたは「怨恨説」を選んだ。根拠とされる逸話の多くは江戸時代の書物に見えるもので、確かな記録は少ない。'},
+   {text:'野望説',route:'theory',lines:[],res:'あなたは「野望説」を選んだ。天下を狙う好機だったという見方。ただ、謀反のあと光秀に味方する大名は少なく、準備不足だったとも言われる。'},
+   {text:'四国説',route:'theory',lines:[],res:'あなたは「四国説」を選んだ。2014年に見つかった「石谷家文書」に、光秀側と長宗我部氏のつながりを示す手紙が含まれていたことから注目された。'},
+   {text:'黒幕説',route:'theory',lines:[],res:'あなたは「黒幕説」を選んだ。朝廷や義昭が関わったとする説。おもしろいが、はっきりした証拠は見つかっていない。'}
+  ],'決め手となる記録はなく、今も研究が続いている。いくつかの理由が重なったと考える研究者も多い。'),
+  N('本能寺の変から十一日後。中国地方から急いで戻った羽柴秀吉が、山崎の戦いで光秀を破った。')
+ ],
+ quiz:[['本能寺の変を起こしたのは？',['羽柴秀吉','明智光秀','柴田勝家'],1],['本能寺の変があったのは何年？',['1560年','1573年','1582年'],2],['光秀が謀反を起こした理由について、正しいのは？',['決め手となる記録がなく、諸説ある','怨恨が理由だと確定している','信長自身が命じた'],0]],
+ reflect:'本能寺の変は、防ぐことができたと思う？ これまでの章を振り返って考えてみよう。',
+ piece:'信長は家臣に大きな力と厳しい要求を与え続けた。そして天下統一を目前に、重臣の一人を疑うことなく、わずかな供で本能寺に泊まった。'},
+
+/* ---------- エピローグ ---------- */
+{title:'その先の天下',era:'1582〜1603年',year:'1590',sub:'信長の死後と、天下統一への道',partner:'羽柴秀吉',epilogue:true,
+ q:'信長の死後、天下はどうなったのか？',
+ facts:['1582年、羽柴秀吉が山崎の戦いで明智光秀を破った。','1590年、秀吉が天下統一を成しとげた。','1603年、徳川家康が江戸幕府を開いた。'],
+ steps:[
+  BG('山崎〜清洲'),
+  N('本能寺の変を知った秀吉は、すぐに毛利と和睦を結び、わずか十日ほどで大軍を京都の近くまで引き返させた。のちに「中国大返し」と呼ばれる。'),
+  N('山崎の戦いで敗れた光秀は、逃れる途中で命を落とした。'),
+  N('山崎の戦いで光秀を破った秀吉は、織田家の跡継ぎを決める清洲会議で主導権をにぎった。'),
+  N('翌1583年、賤ヶ岳の戦いで柴田勝家を破り、秀吉は信長の後継者としての地位を固める。'),
+  L('羽柴秀吉','殿がやり残した天下の仕事、この秀吉が引き継ぎまする。','真剣'),
+  BG('大坂城'),
+  N('秀吉は大坂城を築き、1585年に関白となった。そして1590年、小田原の北条氏を降し、天下統一を成しとげる。'),
+  BG('江戸'),
+  N('秀吉の死後、天下を引き継いだのは、桶狭間のあと信長と手を結んだ徳川家康だった。1600年の関ヶ原の戦いに勝った家康は、1603年、江戸に幕府を開く。'),
+  N('「織田がつき 羽柴がこねし天下餅 座りしままに食ふは徳川」――江戸時代の狂歌は、三人の関係をこう表した。'),
+  N('信長の選択は、信長が亡くなったあとも、日本の歴史を動かし続けた。')
+ ],
+ quiz:[['1590年に天下統一を成しとげたのは？',['徳川家康','羽柴（豊臣）秀吉','織田信忠'],1],['山崎の戦いで秀吉が破ったのは？',['明智光秀','柴田勝家','北条氏政'],0],['1603年に江戸幕府を開いたのは？',['足利義昭','豊臣秀頼','徳川家康'],2]],
+ reflect:'信長・秀吉・家康。三人の中で、天下統一にいちばん大きな役割を果たしたのは誰だと思う？',
+ piece:'信長が始めた天下統一の流れは、秀吉、そして家康へと受け継がれていった。'}
+];
+
+/* 素材：立ち絵（assets/chara/フォルダ名/表情名.png）と背景（assets/bg/*.jpg） */
+const EXFILE={'通常':'normal','真剣':'serious','笑顔':'smile','驚き':'surprised','怒り':'angry','困り顔':'troubled','考え中':'thinking','得意げ':'smug',
+ '呆れ顔':'troubled','悲しみ':'sad','落ち着いた表情':'calm','冷めた顔':'cold','思い詰めた顔':'grim','決意':'resolve','不敵な笑み':'fearless'};
+const SPRITES={
+ '織田信長':{dir:'nobunaga',has:['normal','serious','thinking','smug','surprised','angry','sad','calm'],focus:50},
+ '明智光秀':{dir:'mitsuhide',has:['normal','serious','smile','troubled','thinking','cold','grim','resolve'],focus:50},
+ '平手政秀':{dir:'hirate',has:['normal','troubled','surprised','smile'],focus:50},
+ '斎藤道三':{dir:'dosan',has:['normal','fearless','troubled','surprised'],focus:50},
+ '徳川家康':{dir:'ieyasu',has:['normal','serious','troubled','smile'],focus:50},
+ '羽柴秀吉':{dir:'hideyoshi',has:['normal','serious','smile'],focus:50},
+ '木下藤吉郎（羽柴秀吉）':{dir:'hideyoshi',has:['normal','serious','smile'],focus:50},
+ '今川義元':{dir:'imagawa',has:['normal','fearless'],focus:50},
+ '柴田勝家':{dir:'shibata',has:['normal','serious'],focus:50},
+ '足利義昭':{dir:'yoshiaki',has:['normal','smile'],focus:50},
+ '森蘭丸':{dir:'ranmaru',has:['normal','surprised'],focus:50},
+ '伝令':{dir:'denrei',has:['normal'],focus:50,whole:true,flip:true}  // whole：腰から上の絵なので拡大せずそのまま表示
+};
+/* 背景12枚：シナリオ上の場所 → 画像 */
+const BGIMG={'尾張・萬松寺':'funeral_hall','尾張・那古野':'night_room','美濃と尾張の境・正徳寺':'temple_day',
+ '尾張・清洲城':'castle_hall','三河・岡崎城':'castle_hall','岐阜城':'castle_hall',
+ '安土城':'gold_hall','大坂城':'gold_hall',
+ '今川軍の本陣':'camp','越前・金ヶ崎城':'camp','丹波・亀山':'camp',
+ '善照寺砦〜中島砦':'field','桶狭間':'field','三河・設楽原':'field','山崎〜清洲':'field',
+ '美濃・稲葉山城':'mountain_castle','京都':'town','近江・安土':'town','江戸':'town',
+ '近江・比叡山のふもと':'hiei','丹波・亀山城〜京都':'night_road','京都・本能寺':'temple_night'};
+const THUMB=['funeral_hall','field','mountain_castle','hiei','field','temple_night','gold_hall'];
+
+const CHARS=[
+ ['織田信長','おだ のぶなが','1534–1582','尾張の戦国大名。桶狭間で今川義元を破り、足利義昭を奉じて上洛。安土城を築き天下統一を進めたが、本能寺の変で倒れた。','プレイヤーが選択を担う主人公。'],
+ ['平手政秀','ひらて まさひで','1492–1553','信長の守役（教育係）。1553年に自害した。信長はのちに政秀寺を建てて弔ったとされる。','第1章。若き信長の行く末を案じる守役。'],
+ ['柴田勝家','しばた かついえ','?–1583','織田家の重臣。各地の戦いで活躍し、北陸方面を任された。信長の死後、賤ヶ岳の戦いで秀吉に敗れた。','第2章。籠城を勧める重臣。'],
+ ['斎藤道三','さいとう どうさん','?–1556','美濃の戦国大名。信長の妻・帰蝶（濃姫）の父。1553年に信長と会見した。1556年、息子・義龍との戦いで死去。','第1章。信長の器を見極めようとする。'],
+ ['今川義元','いまがわ よしもと','1519–1560','駿河・遠江・三河を治めた大名。1560年、桶狭間の戦いで信長に討たれた。','第2章。大軍で尾張に迫る。'],
+ ['徳川家康','とくがわ いえやす','1543–1616','三河の大名。桶狭間のあと今川家から独立し、信長と同盟を結んだ。のちに江戸幕府を開いた。','第2章から登場する、信長の同盟相手。'],
+ ['足利義昭','あしかが よしあき','1537–1597','室町幕府第15代将軍。信長に奉じられて上洛したが、のちに対立し、1573年に京を追われた。','第3章。信長に上洛を頼む。'],
+ ['明智光秀','あけち みつひで','?–1582','義昭と信長の間を取り持ったとされ、のちに信長の重臣となる。坂本城主となり、丹波を平定した。1582年に本能寺の変を起こし、山崎の戦いで敗れた。','第3章から登場する、もう一人の主役。あなたの接し方が結末に関わる。'],
+ ['羽柴秀吉','はしば ひでよし','1537–1598','信長に仕えて出世した武将。本能寺の変のあと光秀を破り、1590年に天下を統一した。のちの豊臣秀吉。','第4章から登場。信長の跡を継いでいく。'],
+ ['森蘭丸','もり らんまる','1565–1582','信長の小姓（そば仕え）。本能寺の変で信長とともに討ち死にした。正式な名は森成利とされる。','第6章。最期まで信長のそばにいる。']
+];
+/* 人物の詳しいプロフィール（詳しく見る で表示）：別名・出身・年表・エピソード */
+const PROF={
+ '織田信長':{alias:'幼名 吉法師／「尾張の大うつけ」',from:'尾張国（いまの愛知県西部）',
+  events:[['1534','尾張の織田信秀の子として生まれる'],['1552','父・信秀が亡くなり、家督を継ぐ（1551年説も）'],['1560','桶狭間の戦いで今川義元を討つ'],['1567','美濃を攻め取り、「天下布武」の印を使い始める'],['1568','足利義昭を奉じて京へ上る'],['1575','長篠の戦いで武田勝頼を破る'],['1576','安土城を築き始める'],['1582','本能寺の変で明智光秀に襲われ、自害']],
+  trivia:'若いころは派手な身なりで町を歩き「うつけ」と呼ばれた。鉄砲や南蛮の品など新しいものを好み、楽市楽座で商いを盛んにした。宣教師ルイス・フロイスが、信長の人柄を詳しく書き残している。'},
+ '平手政秀':{alias:'中務丞（なかつかさのじょう）',from:'尾張国',
+  events:[['1492','生まれる'],['—','織田信秀に仕え、朝廷や他国との交渉役として活躍'],['1548','斎藤道三との和睦をまとめ、信長と帰蝶の縁組を進めたとされる（1549年説も）'],['1553','自害する。理由は信長をいさめるためなど諸説ある']],
+  trivia:'茶の湯や和歌にも通じた教養人だったとされる。信長は政秀の死を深く悲しみ、政秀寺を建てて弔ったと伝わる。'},
+ '柴田勝家':{alias:'「鬼柴田」「かかれ柴田」',from:'尾張国',
+  events:[['1556','信長の弟・信勝の側について稲生の戦いで信長と戦い、敗れる'],['—','のちに信長に仕え、重臣となる'],['1570','長光寺城の籠城戦で奮戦（「瓶割り柴田」の逸話）'],['1575','越前を任され、北ノ庄城の城主となる'],['1582','本能寺の変のあと、信長の妹・お市の方と結婚'],['1583','賤ヶ岳の戦いで秀吉に敗れ、北ノ庄城で自害']],
+  trivia:'籠城のとき、水の入った瓶を自ら割って兵に決死の覚悟を示した、という逸話から「瓶割り柴田」と呼ばれる。'},
+ '斎藤道三':{alias:'「美濃のマムシ」',from:'美濃国（いまの岐阜県南部）とされる',
+  events:[['1542','主君の土岐頼芸を追い出し、美濃の実権を握る（年は諸説）'],['1548','娘の帰蝶（濃姫）を信長に嫁がせる（1549年説も）'],['1553','正徳寺で信長と会見する'],['1554','家督を息子・義龍にゆずる'],['1556','長良川の戦いで義龍に敗れ、討ち死に']],
+  trivia:'油売りから一代で大名になったと言われてきたが、近年は父と子の二代で成り上がったとする説が有力。死の前に美濃を信長にゆずる手紙を書いたとも伝わる。'},
+ '今川義元':{alias:'「海道一の弓取り」',from:'駿河国（いまの静岡県中部）',
+  events:[['1519','今川氏親の子として生まれる'],['1536','兄の死後の争い（花倉の乱）に勝ち、家督を継ぐ'],['1553','領国の法「仮名目録追加」を定める'],['1554','武田・北条と三国同盟を結ぶ'],['1560','大軍で尾張へ進むが、桶狭間で信長に討たれる']],
+  trivia:'公家のような姿のイメージが広まったが、実際は法を整え、駿河・遠江・三河を治めた有力な大名。人質だった幼い家康を駿府で育てた。'},
+ '徳川家康':{alias:'幼名 竹千代／元の名 松平元康',from:'三河国 岡崎（いまの愛知県東部）',
+  events:[['1543','岡崎城で生まれる'],['—','子どものころ、織田家・今川家の人質として過ごす'],['1560','桶狭間の戦いのあと岡崎に戻り、独立する'],['1562','信長と同盟を結ぶ（清洲同盟）'],['1575','長篠の戦いで信長とともに武田軍を破る'],['1582','本能寺の変のとき堺にいて、伊賀の山を越えて帰る'],['1603','征夷大将軍となり、江戸幕府を開く']],
+  trivia:'信長との同盟は、信長が亡くなるまで20年続いた。戦国時代には珍しく長く続いた同盟として知られる。'},
+ '足利義昭':{alias:'室町幕府 最後の将軍',from:'京',
+  events:[['1537','12代将軍・足利義晴の子として生まれる'],['1565','兄の将軍・義輝が討たれ、奈良から逃れる'],['1568','信長に奉じられて京へ上り、15代将軍となる'],['1570','このころから各地の大名と結び、信長包囲網をつくる'],['1573','信長に敗れ、京を追われる'],['1588','将軍をやめ、秀吉に仕える']],
+  trivia:'もとは僧として寺に入っていた。京を追われたあとも毛利家を頼り、長く「将軍」として各地に手紙を送り続けた。'},
+ '明智光秀':{alias:'惟任日向守（これとう ひゅうがのかみ）',from:'美濃国とされる（諸説あり）',
+  events:[['—','前半生はわからないことが多い'],['1568','足利義昭と信長の上洛に関わる'],['1571','比叡山焼き討ちのあと、坂本城の城主となる'],['1579','丹波を平定する'],['1582','本能寺の変を起こし、信長を討つ'],['1582','山崎の戦いで秀吉に敗れる']],
+  trivia:'和歌や茶の湯に通じた教養人。本能寺の変の理由は、恨み説・野望説・四国をめぐる対立説など今も諸説あり、日本史の大きな謎のひとつ。'},
+ '羽柴秀吉':{alias:'元の名 木下藤吉郎／のちの豊臣秀吉',from:'尾張国 中村（いまの名古屋市）',
+  events:[['1537','尾張で生まれる（1536年説も）'],['—','信長に仕え、身分の低い立場から出世していく'],['1573','長浜城の城主となり、名を羽柴に改める'],['1582','本能寺の変を知り中国地方から急いで戻り（中国大返し）、光秀を破る'],['1583','賤ヶ岳の戦いで柴田勝家を破る'],['1590','全国を統一する'],['1598','伏見城で亡くなる']],
+  trivia:'信長が秀吉の妻にあてた手紙では、秀吉のことを「はげねずみ」と書いている。人の心をつかむのがうまかったと言われる。'},
+ '森蘭丸':{alias:'正式な名 森成利',from:'美濃国',
+  events:[['1565','信長の家臣・森可成の子として生まれる'],['1577','このころ信長の小姓となる'],['—','信長への取り次ぎなど、そば近くの仕事を任される'],['1582','美濃の岩村城を与えられたとされる'],['1582','本能寺の変で、弟たちとともに討ち死に']],
+  trivia:'「蘭丸」は後の時代に広まった呼び名で、当時の記録では「乱」「乱法師」と書かれている。'}
+};
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const KEY='nobunaga-story-v2';
+const chName=i=>DATA[i].epilogue?'エピローグ':'第'+(i+1)+'章';
+const KIND={big:'★ 歴史の転機',small:'選択',theory:'諸説から選ぶ',flag:'光秀との関係'};
+function spriteSrc(name,expr){const s=SPRITES[name];if(!s)return null;let f=EXFILE[expr]||'normal';if(!s.has.includes(f))f='normal';return 'assets/chara/'+s.dir+'/'+f+'.png'}
+
+/* ---------- 保存 ---------- */
+let store={ch:{},ifs:[],big:''},persistent=true;
+try{const raw=localStorage.getItem(KEY);if(raw)store=Object.assign(store,JSON.parse(raw))}catch(e){persistent=false}
+const S=i=>store.ch[i]||(store.ch[i]={pos:0,choices:{},quiz:{},answer:'',done:false});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){persistent=false}
+ $('saveStatus').textContent=persistent?'進行状況は自動保存されます':'保存できない環境です：閉じると進行状況が失われます'}
+
+/* ---------- 光秀フラグ ---------- */
+function flagList(){const out=[];DATA.forEach((d,i)=>d.steps.forEach(s=>{if(s.t==='choice'&&s.kind==='flag'){const idx=store.ch[i]?.choices[s.id];out.push({ch:i,q:s.q,o:idx===undefined?null:s.opts[idx]})}}));return out}
+const mitsuScore=()=>flagList().reduce((n,f)=>n+(f.o?.flag||0),0);
+const resolve=o=>o.high?(mitsuScore()>=2?o.high:o.low):o;
+
+/* ---------- IFの数 ---------- */
+const ifKeys=i=>{const k=[];DATA[i].steps.forEach(s=>{if(s.t==='choice')s.opts.forEach((o,j)=>{if(o.route==='if'||o.route==='alt')k.push(i+'-'+s.id+'-'+j)})});return k};
+
+/* ---------- フレーム展開 ---------- */
+function frames(ci){
+ const d=DATA[ci],st=S(ci);let bg='',out=[{t:'title',bg:''}];
+ for(const step of d.steps){
+  if(step.t==='bg'){bg=step.text;continue}
+  if(step.t!=='choice'){out.push(Object.assign({},step,{bg}));continue}
+  out.push({t:'choice',step,bg});
+  const idx=st.choices[step.id];if(idx===undefined)return out;
+  const o=step.opts[idx],isIF=o.route==='if'||o.route==='alt';
+  if(isIF)out.push({t:'line',who:'ナレーション',text:'――ここから先は、実際には起きなかった「もしも」の歴史。',bg,if:true});
+  o.lines.forEach(([who,text,e])=>out.push({t:'line',who,text,e,bg,if:isIF}));
+  out.push({t:'result',step,o,idx,bg,if:isIF});
+  if(isIF){const h=step.opts.find(x=>x.route==='history');
+   out.push({t:'line',who:'ナレーション',text:'――ここで「もしも」は終わり。実際の歴史では、こうだった。',bg});
+   h.lines.forEach(([who,text,e])=>out.push({t:'line',who,text,e,bg}));
+   out.push({t:'result',step,o:h,idx:step.opts.indexOf(h),bg,back:true})}
+ }
+ out.push({t:'end'});return out
+}
+
+/* ---------- 画面切替 ---------- */
+const homeParts=[...document.querySelectorAll('body > header,body > main,body > footer')];
+let ci=0;
+function open(i){ci=i;homeParts.forEach(e=>e.hidden=true);$('game').hidden=false;window.scrollTo(0,0);render()}
+function home(){save();$('game').hidden=true;$('game').classList.remove('ifmode');homeParts.forEach(e=>e.hidden=false);renderHome();$('chapters').scrollIntoView()}
+
+/* ---------- 描画 ---------- */
+function render(){
+ const d=DATA[ci],st=S(ci),F=frames(ci);
+ if(st.pos>=F.length)st.pos=F.length-1;if(st.pos<0)st.pos=0;
+ const f=F[st.pos];
+ $('gameTitle').textContent=chName(ci)+'　'+d.title;
+ $('meta').textContent=d.era;
+ const total=d.steps.filter(s=>s.t!=='bg').length;
+ $('bar').style.width=Math.min(100,Math.round(st.pos/Math.max(1,F.length-1)*100))+'%';
+ // 年表
+ $('timeline').replaceChildren(...DATA.map((x,i)=>{const b=el('button',x.year+'　'+(x.epilogue?'エピローグ':x.title)+(store.ch[i]?.done?' ✓':''));
+  if(i===ci)b.classList.add('current');if(store.ch[i]?.done)b.classList.add('cleared');b.onclick=()=>open(i);return b}));
+ // 右パネル
+ $('chQ').textContent=d.q;
+ $('facts').replaceChildren(...d.facts.map(t=>el('li',t)));
+ const lastCard=F.slice(0,st.pos+1).filter(x=>x.t==='card').pop();
+ $('situationBox').hidden=!lastCard;
+ if(lastCard){const ul=el('ul');lastCard.items.forEach(t=>ul.append(el('li',t)));$('situation').replaceChildren(el('b',lastCard.title),ul)}
+ $('meterBox').hidden=ci<2||d.epilogue;
+ const sc=mitsuScore();$('meter').textContent='●'.repeat(sc)+'○'.repeat(3-sc);
+ // 振り返り
+ if(f.t==='end'){$('play').hidden=true;$('review').hidden=false;$('game').classList.remove('ifmode');renderReview(F);save();return}
+ $('play').hidden=false;$('review').hidden=true;
+ $('game').classList.toggle('ifmode',!!f.if);
+ // ステージ
+ const stage=$('stage');const bgKey=f.bg?BGIMG[f.bg]:THUMB[ci];
+ stage.className='stage'+(bgKey?' hasbg':'')+(f.t==='event'?' fx-'+f.fx:'');
+ stage.style.backgroundImage=bgKey?'url(assets/bg/'+bgKey+'.jpg)':'';
+ $('bgLabel').textContent=(f.bg||d.title)+(bgKey||!f.bg?'':'（背景未作成）');
+ let partner=d.partner;
+ for(let k=st.pos;k>=0;k--){const x=F[k];if(x.t==='event'&&x.exit===partner){partner=null;break}if(x.t==='line'&&!['ナレーション','織田信長'].includes(x.who)){partner=x.who;break}}
+ const speaker=f.t==='line'?f.who:null;
+ const cast=(d.epilogue?[partner]:['織田信長',partner]).filter(Boolean);  // エピローグは信長の死後なので信長を出さない
+ $('actors').classList.toggle('solo',cast.length<2);
+ $('actors').replaceChildren(...cast.map(n=>{const a=el('div',null,'actor'+(speaker===n?' active':''));
+  let expr='通常';for(let k=st.pos;k>=0;k--){const x=F[k];if(x.t==='line'&&x.who===n){expr=x.e||'通常';break}}
+  const src=spriteSrc(n,expr);
+  if(src){const img=el('img');img.src=src;img.alt=n;if(SPRITES[n].whole)img.classList.add('whole');if(SPRITES[n].flip)img.classList.add('flip');a.append(img)}
+  else{a.innerHTML='<svg viewBox="0 0 120 160" aria-hidden="true"><circle cx="60" cy="35" r="25" fill="#b9a284"/><path d="M10 150 Q10 70 60 70 Q110 70 110 150Z" fill="#b9a284"/></svg>';a.append(el('span',n+'（立ち絵未作成）'))}
+  return a}));
+ // テキスト
+ const sp=$('speech');sp.className='speech';sp.replaceChildren();
+ const ch=$('choices');ch.replaceChildren();ch.className='choices';
+ let nextLabel='次へ →',nextDisabled=false;
+ if(f.t==='title'){const w=el('div',null,'titlecard');w.append(el('div',chName(ci)+'｜'+d.era,'ch'),el('h4',d.title),el('div','この章の問い：'+d.q,'q'));sp.append(w,el('small','クリックで物語を始める ▶'));nextLabel='はじめる →'}
+ else if(f.t==='line'){if(f.who==='ナレーション')sp.classList.add('narration');sp.append(el('div',f.who,'who'),el('p',f.text),el('small','クリックで次へ ▶'))}
+ else if(f.t==='card'){const w=el('div',null,'situation');w.append(el('span','状況カード','kind'),el('h4',f.title));const ul=el('ul');f.items.forEach(t=>ul.append(el('li',t)));w.append(ul);sp.append(w,el('small','この情報をもとに判断しよう。右の「いまの状況」でも確認できます ▶'))}
+ else if(f.t==='event'){sp.append(el('div',f.text,'eventtext'))}
+ else if(f.t==='flagsummary'){const w=el('div',null,'situation');w.append(el('span','これまでの光秀との関係','kind flag'),el('h4','あなたは光秀に、こう接してきた'));const ul=el('ul');
+  flagList().forEach(x=>ul.append(el('li',chName(x.ch)+'：'+(x.o?x.o.text:'（まだ選んでいません）'))));
+  w.append(ul,el('p','光秀との関係：'+'●'.repeat(sc)+'○'.repeat(3-sc)));sp.append(w)}
+ else if(f.t==='choice'){const s=f.step,picked=st.choices[s.id];
+  sp.append(el('span',KIND[s.kind],'kind '+s.kind),el('p',s.q),el('small',s.kind==='big'?'史実と違う道を選ぶと、IFの結末へ進みます。':s.kind==='theory'?'正解はありません。根拠を読んで選ぼう。':s.kind==='flag'?'この選択は、第6章の結末に関わります。':'史実と違う道を選ぶと、「もしも」の歴史を見られます。'));
+  if(s.opts.length===4)ch.classList.add('four');
+  s.opts.forEach((o,i)=>{const b=el('button','ABCD'[i]+'　'+o.text);if(picked===i)b.classList.add('picked');
+   b.onclick=e=>{e.stopPropagation();st.choices[s.id]=i;st.pos++;render()};ch.append(b)});
+  nextDisabled=picked===undefined}
+ else if(f.t==='result'){renderResult(sp,f)}
+ $('next').textContent=nextLabel;$('next').disabled=nextDisabled;
+ $('back').disabled=st.pos===0;
+ if(F[st.pos+1]?.t==='end'){$('next').textContent=d.epilogue?'最後の問いへ →':'章の振り返りへ →'}
+ save()
+}
+
+function renderResult(sp,f){
+ const s=f.step,o=f.o,w=el('div',null,'result');
+ if(o.route==='if'){const r=resolve(o);
+  store.ifs.includes(ci+'-'+s.id+'-'+f.idx)||store.ifs.push(ci+'-'+s.id+'-'+f.idx);
+  w.append(el('span','IFルート｜史実ではありません','kind if'),el('h4',r.title),el('p',r.res));
+  const sub=el('div',null,'sub');sub.append(el('b','なぜ、史実ではそうならなかったのか'),el('span',o.explain));w.append(sub)}
+ else if(o.route==='history'){w.append(el('span',f.back?'史実ルートに戻りました':'史実ルート','kind history'),el('h4',f.back?'実際の歴史では――':'あなたの選択は、史実と同じ'),el('p',o.res));
+  if(s.opts.some(x=>x.route==='if'||x.route==='alt')){const b=el('button',f.back?'↺ 別の「もしも」も見てみる':'↺「もしも」の歴史も見てみる','retry');
+   b.onclick=e=>{e.stopPropagation();const st=S(ci);delete st.choices[s.id];st.pos=frames(ci).findIndex(x=>x.t==='choice'&&x.step.id===s.id);render()};w.append(b)}}
+ else if(o.route==='alt'){store.ifs.includes(ci+'-'+s.id+'-'+f.idx)||store.ifs.push(ci+'-'+s.id+'-'+f.idx);
+  w.append(el('span','IF｜史実ではありません','kind if'),el('h4','もしも、こうしていたら'),el('p',o.res))}
+ else if(o.route==='theory'){w.append(el('span','あなたが選んだ説','kind theory'),el('p',o.res));const sub=el('div',null,'sub');sub.append(el('b','研究の現状'),el('span',s.history));w.append(sub)}
+ else if(o.route==='flag'){w.append(el('span','光秀との関係','kind flag'),el('p',o.res));if(s.history){const sub=el('div',null,'sub');sub.append(el('b','史実では'),el('span',s.history));w.append(sub)}}
+ sp.append(w,el('small','クリックで次へ ▶'))
+}
+
+/* ---------- 章末の振り返り ---------- */
+function renderReview(F){
+ const d=DATA[ci],st=S(ci),R=$('review');R.replaceChildren();
+ const sec=(title)=>{const s=el('section');s.append(el('h3',title));R.append(s);return s};
+ // 選択の記録
+ const s1=d.steps.some(s=>s.t==='choice')?sec('あなたの選択'):el('section');
+ d.steps.filter(s=>s.t==='choice').forEach(s=>{const o=s.opts[st.choices[s.id]];const row=el('div',null,'mychoice');
+  const lab={history:['史実','history'],if:['IF','if'],alt:['IF','if'],theory:['説','theory'],flag:['光秀','flag']}[o.route];
+  row.append(el('b',s.q),el('br'),el('span',lab[0],'kind '+lab[1]),document.createTextNode('　'+o.text));s1.append(row)});
+ const keys=ifKeys(ci);if(keys.length)s1.append(el('p','この章のIFルート：'+keys.filter(k=>store.ifs.includes(k)).length+' / '+keys.length+' 発見'));
+ // クイズ
+ const s2=sec('確認クイズ');
+ d.quiz.forEach(([q,opts,ans],qi)=>{const box=el('div',null,'quiz');box.append(el('div','Q'+(qi+1)+'. '+q));const row=el('div',null,'opts');
+  opts.forEach((t,oi)=>{const b=el('button',t);if(st.quiz[qi]===oi)b.classList.add('primary');b.onclick=()=>{st.quiz[qi]=oi;render()};row.append(b)});box.append(row);
+  if(st.quiz[qi]!==undefined)box.append(st.quiz[qi]===ans?el('div','○ 正解！','ok'):el('div','× 正解は「'+opts[ans]+'」','ng'));s2.append(box)});
+ const answered=d.quiz.every((_,qi)=>st.quiz[qi]!==undefined);
+ if(answered){const n=d.quiz.filter(([,,a],qi)=>st.quiz[qi]===a).length;s2.append(el('p',n+' / '+d.quiz.length+' 問 正解'))}
+ // 考える
+ const s3=sec('考えてみよう');s3.append(el('p',d.reflect));const ta=el('textarea');ta.value=st.answer;ta.oninput=()=>{st.answer=ta.value;save()};s3.append(ta);
+ // かけら
+ const s4=sec('答えのかけら');
+ if(answered)s4.append(el('div',d.piece,'piece'));else s4.append(el('p','クイズに答えると、大きな問いへの「答えのかけら」が手に入ります。'));
+ // エピローグ：大きな問い
+ if(d.epilogue){const s5=sec('最後の問い：信長はなぜ天下に手が届き、なぜ本能寺で倒れたのか？');
+  s5.append(el('p','これまでに集めた答えのかけら：'));
+  DATA.forEach((x,i)=>{if(!x.epilogue)s5.append(store.ch[i]?.done?el('div',chName(i)+'｜'+x.piece,'piece'):el('p',chName(i)+'｜（未クリア）'))});
+  s5.append(el('p','かけらを手がかりに、あなたの答えを書いてみよう。'));const t2=el('textarea');t2.value=store.big;t2.oninput=()=>{store.big=t2.value;save()};s5.append(t2)}
+ // ボタン
+ const c=el('div',null,'controls');const back=el('button','← 物語に戻る');back.onclick=()=>{st.pos=F.length-2;render()};
+ const fin=el('button',st.done?(d.epilogue?'トップへ戻る':'次の章へ →'):'章をクリアする','primary');fin.disabled=!answered;
+ fin.onclick=()=>{if(st.done){d.epilogue?home():open(ci+1);return}st.done=true;render()};c.append(back,fin);R.append(c);
+ if(st.done)R.prepend(el('p','✓ '+chName(ci)+' クリア！','ok'))
+}
+
+function next(){const st=S(ci),F=frames(ci),f=F[st.pos];if(f.t==='choice'&&st.choices[f.step.id]===undefined)return;if(st.pos<F.length-1){st.pos++;render()}}
+function back(){const st=S(ci);if(st.pos>0){st.pos--;render()}}
+$('next').onclick=next;$('speech').onclick=next;
+$('speech').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}};
+$('back').onclick=back;$('home').onclick=home;
+$('restart').onclick=()=>{if(confirm('この章を最初からやり直しますか？（選択も消えます）')){store.ch[ci]={pos:0,choices:{},quiz:{},answer:'',done:false};render()}};
+$('logOpen').onclick=()=>{const st=S(ci),F=frames(ci),out=[];
+ F.slice(0,st.pos+1).forEach(f=>{if(f.t==='line')out.push(el('p',f.who+'：'+f.text));else if(f.t==='event')out.push(el('p','【'+f.text+'】'));
+  else if(f.t==='choice'&&st.choices[f.step.id]!==undefined)out.push(el('p','▶ '+f.step.q+' → '+f.step.opts[st.choices[f.step.id]].text))});
+ $('logBody').replaceChildren(...out);$('gameLog').showModal()};
+$('logClose').onclick=()=>$('gameLog').close();
+
+/* ---------- トップページ ---------- */
+const dialog=$('detail');
+$('close').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>dialog.classList.remove('is-prof'));
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+function renderHome(){
+ $('chapterGrid').replaceChildren(...DATA.map((d,i)=>{const b=el('button',null,'card chap');b.type='button';
+  const th=el('div',null,'thumb'+(THUMB[i]?' img':''));if(THUMB[i])th.style.backgroundImage='url(assets/bg/'+THUMB[i]+'.jpg)';th.append(el('span',chName(i),'badge'));
+  const body=el('div',null,'body');body.append(el('div',d.epilogue?'その後':d.year,'year'),el('h3',d.title),el('p',d.sub));
+  const st=store.ch[i];body.append(el('span',st?.done?'✓ クリア済み':st&&st.pos>0?'途中から再開 →':'プレイする →','status'));
+  const k=ifKeys(i);if(k.length)body.append(el('span','IFルート '+k.filter(x=>store.ifs.includes(x)).length+' / '+k.length+' 発見','ifcount'));
+  b.append(th,body);b.onclick=()=>open(i);return b}));
+ $('characterGrid').replaceChildren(...CHARS.map(([name,reading,years,hist,role])=>{const a=el('article',null,'card char');
+  const link=el('a','詳しく見る','character-detail');link.href='#';link.setAttribute('aria-label',name+'を詳しく見る');
+  link.onclick=e=>{e.preventDefault();const c=$('content'),p=PROF[name]||{};
+   const box=el('div',null,'prof'),side=el('div',null,'prof-side'),main=el('div',null,'prof-main');
+   const ps=spriteSrc(name,'通常');if(ps){const im=el('img');im.src=ps;im.alt=name;side.append(im)}else side.append(el('span',null,'crest red'));
+   const hd=el('div',null,'prof-head');hd.append(el('h2',name),el('span',reading,'prof-read'),el('span',years,'prof-yrs'));main.append(hd);
+   const dl=el('dl',null,'prof-meta');[['別名',p.alias],['出身',p.from]].forEach(([k,v])=>{if(v)dl.append(el('dt',k),el('dd',v))});main.append(dl);
+   main.append(el('h3','どんな人？'),el('p',hist));
+   if(p.events){const ol=el('ol',null,'prof-tl');p.events.forEach(([y,s])=>{const li=el('li');li.append(el('b',y),el('span',s));ol.append(li)});main.append(el('h3','年表'),ol)}
+   if(p.trivia)main.append(el('h3','エピソード'),el('p',p.trivia));
+   const rl=el('div',null,'prof-role');rl.append(el('b','本作での役割'),el('span',role));main.append(rl);
+   box.append(side,main);c.replaceChildren(box);dialog.classList.add('is-prof');dialog.showModal();c.scrollTop=0;dialog.scrollTop=0};
+  const src=spriteSrc(name,'通常'),pt=el('div',null,'portrait'+(src?'':' none'));
+  if(src){pt.style.backgroundImage='url('+src+')';pt.style.backgroundPosition=SPRITES[name].focus+'% 1%'}else{pt.append(el('span',null,'crest red'))}
+  const body=el('div',null,'body');body.append(el('h3',name),el('span',years,'yrs'),el('p',role),link);
+  a.append(pt,body);return a}));
+}
+renderHome();save();
+})();
+</script>
+</body>
+</html>
